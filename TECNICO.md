@@ -138,6 +138,7 @@ python -m pytest -q
 | Las corridas cortas, en `runs/`: la IA con señas, la sin señas y la con espías (3.000 iteraciones con red de 512, 1 hora 45 cada una), el bot de teoría de juegos con un millón de repartos (sin cronometrar) y los diccionarios de las dos que hacen señas. Retoma igual que `entrenar_todo.bat` | `entrenar_principales.bat` |
 | Los tres controles cortos, en `runs_experimentos/`: sin bonus, sin cabeza auxiliar y sin ninguno (1 hora 45 cada uno), sus diccionarios, las ablaciones con partidos duplicados de ellos y de la principal corta, y el reporte con la figura del README. El análisis no está cronometrado. Necesita antes `entrenar_principales.bat`. Retoma igual que `entrenar_todo.bat` | `entrenar_controles.bat` |
 | Cross-play: 5 parejas con semillas distintas, de 800 iteraciones con red de 256, en `runs/semillas/` (unos 16 minutos cada una, 1 hora 20 en total), el cruce de compañeros en `runs/crossplay/` y el reporte con la figura del README en `runs/reporte/`. El cruce y el reporte no están cronometrados. Retoma igual que `entrenar_todo.bat` | `entrenar_semillas.bat` |
+| Los experimentos de la auditoría, en `runs_experimentos/`: la recompensa por partido con su control, un explotador entrenado solo contra cada IA larga, el bot de teoría de juegos y el clásico, 3 parejas con señas simultáneas, el barrido de espionaje (6 valores por 3 semillas) y después las mediciones con partidos duplicados, el análisis del barrido y la tabla de explotabilidad. Necesita antes `entrenar_todo.bat`, porque usa los modelos de `runs_largo/`. Unas 13 horas y media: 2 horas 45 la recompensa por partido, 4 horas 25 los explotadores, 48 minutos las señas simultáneas, 4 horas 48 el barrido y menos de una hora las mediciones (ver [Señas simultáneas, barrido de espías y explotabilidad](#señas-simultáneas-barrido-de-espías-y-explotabilidad)). Retoma igual que `entrenar_todo.bat` | `entrenar_experimentos.bat` |
 | Que Windows no se suspenda mientras algo corre, sin tocar la configuración de energía, hasta que aparezca un archivo o pasen unas horas (`--hasta`, `--horas`). Los bats largos ya lo abren solos | `mantener_despierta.bat` |
 | Demo local con servidor, con los modelos de `runs_largo/` si existe esa carpeta y si no con los de `runs/` | `demo.bat` |
 | Demo local con servidor | `python scripts/serve.py --open` |
@@ -158,9 +159,9 @@ agents/
   signal_analysis.py, ablations.py, crossplay.py, league.py, report.py, stats.py
 demo/               servicio de partidas, mente del agente y diccionarios, FastAPI y backend para Pyodide
 scripts/            entrenar, evaluar, comparar, analizar, jugar, servir y publicar
-configs/            corridas principales, controles, largas, mano a mano y prueba en CPU
+configs/            corridas principales, controles, largas, mano a mano, explotadores y prueba en CPU
 docs/               demo publicada en GitHub Pages e imágenes del README
-tests/              167 tests, también en CI sobre Ubuntu y Windows
+tests/              219 tests, también en CI sobre Ubuntu y Windows
 ```
 
 ### Recompensa por partido
@@ -276,6 +277,46 @@ python scripts/medir_finales.py --agente heuristic --players 2 --manos 20000 --p
 ```
 
 Cada una tarda entre 13 segundos y un minuto con 2 procesos. El código está en `agents/equity.py` (tabla, programación dinámica, remuestreo y figura), `agents/simulate.py` (juega muchas manos a la vez con la red evaluada por lotes), `agents/finales.py` y `scripts/equity.py`, `scripts/medir_finales.py`. Los tests están en `tests/test_equity.py`, `tests/test_reward_mode.py` y `tests/test_finales.py`.
+
+### Señas simultáneas, barrido de espías y explotabilidad
+
+**Los tres experimentos están preparados y todavía no se corrieron.** Van en `entrenar_experimentos.bat`, del paso 5 al 21 (los pasos 1 a 4 son la recompensa por partido de arriba). Todavía no hay ningún número: lo que sigue es qué mide cada uno, por qué importa, cómo correrlo y cuánto se estima que tarda.
+
+**Señas simultáneas: cuánto vale el diálogo.** Hoy la ronda de señas va en orden desde el mano y cada uno ve la seña de su compañero apenas se hace, así que el tercero y el pie eligen la suya después de ver la de su compañero. Con `simultaneous_signals: true` en las reglas nadie ve ninguna seña hasta que termina la ronda; al terminar, cada uno ve la de su compañero y los rivales espían con la misma probabilidad y el mismo sorteo que hoy (las vistas se reparten en el mismo orden desde el mano, así que con las mismas señas queda exactamente lo mismo que en orden). Con `false`, que es el valor por defecto, el motor no cambia en nada, ni en el orden en que usa el generador aleatorio. Los checkpoints viejos no tienen la clave y cargan con `false` (`Rules.from_dict`). Se entrenan 3 semillas con la configuración de `configs/ppo_semillas.yaml` (red de 256, 800 iteraciones) y rivales que ven el 20% de los gestos, y se comparan con las 3 semillas del barrido en 20% en orden: bits por lugar en la ronda, cuánto depende la seña del que habla segundo en cada pareja (tercero y pie) de la de su compañero, y partidos ganados contra el clásico. Con señas simultáneas esa dependencia tendría que quedar cerca de cero (solo queda lo que se parecen las cartas de los dos), así que lo que cambie en los bits y en los partidos es lo que aporta el diálogo.
+
+**Barrido de espionaje.** Hoy hay dos puntos: la IA con señas (los rivales ven el 20% de los gestos) y la IA con espías (el 50%). El barrido entrena 3 semillas en cada uno de 0%, 10%, 20%, 35%, 50% y 75%, con la misma configuración de `ppo_semillas.yaml`. Para cada corrida, `scripts/barrido_espias.py` juega 20.000 rondas de señas y mide la información que pasa la seña sobre la mejor carta y sobre el envido en cuatro tramos (menos de 20, 20 a 26, 27 a 29, 30 o más), las dos por lugar en la ronda, porque cada lugar usa su propio diccionario:
+
+$$
+I(S;C \mid P) = \sum_{p} \Pr(P = p)\, I(S;C \mid P = p)
+$$
+
+donde S es la seña, C la mejor carta (o el tramo de envido) y P el lugar en la ronda. También juega 1.000 partidos duplicados contra el clásico con las reglas con que se entrenó cada corrida. Junta las semillas por valor de espionaje con media, desvío, mínimo y máximo. Importa porque con seis puntos se ve la forma de la curva: si lo que dicen sobre la carta cae de golpe o de a poco, y si el envido aguanta más que la carta, como pasó en la pareja con espías.
+
+**Explotabilidad.** El clásico es una vara floja y las IA quedan muy parejas entre sí. Lo que mira alguien de aprendizaje por refuerzo es cuánto le saca a cada IA congelada el mejor rival posible. Con `fixed_opponent` en la configuración (`ppo:<checkpoint>`, `cfr:<npz>` o `heuristic`), en todas las manos el otro equipo es ese rival, que nunca se actualiza, y no se usa el pool de fotos. Si el rival es una red, se evalúa por lotes como el resto; el bot de teoría de juegos y el clásico se piden de a una acción con `Agent.act`, que en una corrida mínima resultó más rápido que la red rival (juntar manos contra el clásico tardó 0,6 veces lo que contra la IA con señas, y contra el bot de teoría de juegos 0,8 veces lo que contra la IA de mano a mano). El explotador es una red nueva de 512 por 3 capas, como los rivales, y juega con las reglas con que se entrenó su rival: si no coinciden, el entrenamiento corta con un error. La evaluación periódica suma la tasa contra el rival fijo (`vs_fixed` en `eval.jsonl` y `win_vs_fixed` en `metrics.csv`, 100 partidos duplicados cada 50 iteraciones). Al terminar, `comparar.py` mide 2.000 partidos duplicados contra el rival y `scripts/explotabilidad.py` arma la tabla (rival, tasa del explotador con intervalo de Wilson, iteraciones) y la figura con las curvas de aprendizaje. La tasa es una cota inferior: un explotador más largo, o uno que arranque del propio rival con `init_from`, puede sacarle más. El clásico es el control: ahí el explotador tendría que ganar mucho.
+
+| Rival | Config | Iteraciones | Duración estimada |
+|---|---|---|---|
+| IA de mano a mano (`runs_largo/duelo/last.pt`) | `configs/explotador_duelo.yaml` | 3.000 | 32 minutos |
+| Bot de teoría de juegos (`runs_largo/cfr/heads_up.npz`) | `configs/explotador_teoria_de_juegos.yaml` | 3.000 | 27 minutos |
+| IA con señas (`runs_largo/parejas_senas/last.pt`) | `configs/explotador_senas.yaml` | 1.800 | 1 hora |
+| IA sin señas (`runs_largo/parejas_sin_senas/last.pt`) | `configs/explotador_sin_senas.yaml` | 1.800 | 41 minutos |
+| IA con espías (`runs_largo/parejas_espias/last.pt`) | `configs/explotador_espias.yaml` | 1.800 | 1 hora |
+| Jugador clásico, en parejas | `configs/explotador_clasico.yaml` | 1.800 | 45 minutos |
+
+Las duraciones salen de medir con una corrida mínima cuánto tarda juntar manos contra cada rival y escalarlo con las corridas de referencia en la misma PC (3.000 iteraciones de parejas con red de 512 en 1 hora 45, 6.000 de mano a mano en 1 hora 20). Las seis juntas, unas 4 horas 25.
+
+```bash
+python scripts/train_ppo.py --config configs/explotador_duelo.yaml
+python scripts/comparar.py --a ppo:runs_experimentos/explotador_duelo/last.pt --b ppo:runs_largo/duelo/last.pt --players 2 --matches 2000 --workers 5 --json runs_experimentos/explotador_duelo/vs_rival.json
+python scripts/explotabilidad.py
+python scripts/train_seeds.py --config configs/ppo_semillas.yaml --seeds 0 1 2 --spy 0.2 --simultaneas --out runs_experimentos/barrido_espias/simultaneas_0.2/seed_{seed}
+python scripts/train_seeds.py --config configs/ppo_semillas.yaml --seeds 0 1 2 --spy 0.35 --out runs_experimentos/barrido_espias/espias_0.35/seed_{seed}
+python scripts/barrido_espias.py --workers 5
+```
+
+Las dos primeras líneas se repiten para cada rival (en `comparar.py`, `--players 2` para los de mano a mano, `--no-signals` para la IA sin señas, `--spy 0.5` para la IA con espías y sin `--b` para el clásico) y la de `train_seeds.py` para cada valor de `--spy`. `evaluate.py` y `comparar.py` aceptan `--simultaneas` para medir con señas simultáneas. Las salidas quedan en `runs_experimentos/explotabilidad/` (`explotabilidad.json` y `explotabilidad.png`) y en `runs_experimentos/barrido_espias/resultados/` (`barrido.json`, `bits_segun_espionaje.png` y `en_orden_vs_simultaneas.png`). `barrido_espias.py` guarda cada corrida analizada en `resultados/corridas/` y no la recalcula mientras el checkpoint siga siendo el mismo.
+
+Cada corrida del barrido tarda unos 16 minutos, así que las señas simultáneas son unos 48 minutos y el barrido unas 4 horas 48. Las mediciones del final se estiman en menos de una hora: unos 3 minutos por cada `comparar.py` de 2.000 partidos, alrededor de un minuto por cada `medir_finales.py` y unos 10 minutos el análisis del barrido. Con la recompensa por partido, el `.bat` entero tarda unas 13 horas y media. El código está en `truco/engine.py` y `truco/rules.py` (señas simultáneas), `agents/ppo/train.py` y `agents/ppo/rollout.py` (rival fijo), `scripts/train_seeds.py`, `scripts/barrido_espias.py` y `scripts/explotabilidad.py`. Los tests están en `tests/test_encoding.py`, `tests/test_engine.py`, `tests/test_explotador.py`, `tests/test_barrido_espias.py` y `tests/test_bat_experimentos.py`.
 
 ## Créditos
 
