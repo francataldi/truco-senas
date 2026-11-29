@@ -134,10 +134,48 @@ def entropy_bits(x: np.ndarray) -> float:
     return float(-(p * np.log2(p)).sum())
 
 
+def token_tables(tokens: np.ndarray, feats: np.ndarray, tops: np.ndarray, envidos: np.ndarray | None, vocab: int) -> dict:
+    n = len(tokens)
+    freq = np.bincount(tokens, minlength=vocab)[:vocab] / max(n, 1)
+    base = feats.mean(0) if n else np.zeros(feats.shape[1])
+    conditional = np.zeros((vocab, feats.shape[1]))
+    top_given = np.zeros((vocab, len(TOP_CARD_NAMES)))
+    envido_given = np.zeros((vocab, len(ENVIDO_NAMES)))
+    for t in range(vocab):
+        sel = tokens == t
+        if sel.any():
+            conditional[t] = feats[sel].mean(0)
+            top_given[t] = np.bincount(tops[sel], minlength=len(TOP_CARD_NAMES)) / sel.sum()
+            if envidos is not None:
+                envido_given[t] = np.bincount(envidos[sel], minlength=len(ENVIDO_NAMES)) / sel.sum()
+    entries = []
+    for t in range(vocab):
+        if freq[t] == 0:
+            continue
+        lift = conditional[t] / np.maximum(base, 1e-9)
+        order = np.argsort(-lift)
+        entry = {
+            "seña": t,
+            "frecuencia": round(float(freq[t]), 4),
+            "carta_mas_alta_tipica": TOP_CARD_NAMES[int(np.argmax(top_given[t]))],
+            "p_carta_mas_alta": {TOP_CARD_NAMES[i]: round(float(top_given[t, i]), 3) for i in range(len(TOP_CARD_NAMES))},
+            "rasgos_que_anuncia": [
+                {"rasgo": FEATURE_NAMES[i], "p_dada_seña": round(float(conditional[t, i]), 3), "lift": round(float(lift[i]), 2)}
+                for i in order[:3]
+                if lift[i] > 1.2
+            ],
+        }
+        if envidos is not None:
+            entry["p_tramo_envido"] = {ENVIDO_NAMES[i]: round(float(envido_given[t, i]), 3) for i in range(len(ENVIDO_NAMES))}
+        entries.append(entry)
+    return {"freq": freq, "base": base, "conditional": conditional, "top_given": top_given, "envido_given": envido_given, "entries": entries}
+
+
 def summarize_positions(data: dict, vocab: int) -> dict | None:
     if "posicion" not in data or "envido" not in data:
         return None
     tokens, tops, envidos, positions = data["tokens"], data["top"], data["envido"], data["posicion"]
+    feats = data.get("features")
     n = int(positions.max()) + 1 if len(positions) else 0
     if n < 2 or len(tokens) % n or not np.array_equal(positions.reshape(-1, n), np.tile(np.arange(n), (len(tokens) // n, 1))):
         return None
@@ -165,6 +203,13 @@ def summarize_positions(data: dict, vocab: int) -> dict | None:
             row["mi_con_seña_del_compañero_bits"] = round(mutual_information(tok[:, p], partner), 4)
             row["mi_carta_mas_alta_dada_seña_del_compañero_bits"] = round(conditional_mutual_information(tok[:, p], top[:, p], partner), 4)
             row["mi_envido_dada_seña_del_compañero_bits"] = round(conditional_mutual_information(tok[:, p], env[:, p], partner), 4)
+        if feats is not None and len(feats) == len(tokens):
+            tables = token_tables(tok[:, p], feats.reshape(-1, n, feats.shape[1])[:, p], top[:, p], env[:, p], vocab)
+            row["señas_observadas"] = int(len(tok))
+            row["diccionario"] = tables["entries"]
+            row["p_rasgo_dada_seña"] = tables["conditional"].round(4).tolist()
+            row["p_rasgo_base"] = tables["base"].round(4).tolist()
+            row["p_tramo_envido_dada_seña"] = tables["envido_given"].round(4).tolist()
         rows.append(row)
     return {
         "mi_carta_mas_alta_dada_posicion_bits": round(conditional_mutual_information(tokens, tops, positions), 4),
@@ -178,35 +223,11 @@ def summarize_positions(data: dict, vocab: int) -> dict | None:
 
 def summarize(data: dict, vocab: int, bootstrap: int = 200, seed: int = 0) -> dict:
     tokens, feats, tops = data["tokens"], data["features"], data["top"]
+    envidos = data.get("envido")
     n = len(tokens)
-    freq = np.bincount(tokens, minlength=vocab) / max(n, 1)
-    base = feats.mean(0)
-    conditional = np.zeros((vocab, feats.shape[1]))
-    top_given = np.zeros((vocab, len(TOP_CARD_NAMES)))
-    for t in range(vocab):
-        sel = tokens == t
-        if sel.any():
-            conditional[t] = feats[sel].mean(0)
-            top_given[t] = np.bincount(tops[sel], minlength=len(TOP_CARD_NAMES)) / sel.sum()
-    dictionary = []
-    for t in range(vocab):
-        if freq[t] == 0:
-            continue
-        lift = conditional[t] / np.maximum(base, 1e-9)
-        order = np.argsort(-lift)
-        dictionary.append(
-            {
-                "seña": t,
-                "frecuencia": round(float(freq[t]), 4),
-                "carta_mas_alta_tipica": TOP_CARD_NAMES[int(np.argmax(top_given[t]))],
-                "p_carta_mas_alta": {TOP_CARD_NAMES[i]: round(float(top_given[t, i]), 3) for i in range(len(TOP_CARD_NAMES))},
-                "rasgos_que_anuncia": [
-                    {"rasgo": FEATURE_NAMES[i], "p_dada_seña": round(float(conditional[t, i]), 3), "lift": round(float(lift[i]), 2)}
-                    for i in order[:3]
-                    if lift[i] > 1.2
-                ],
-            }
-        )
+    tables = token_tables(tokens, feats, tops, envidos, vocab)
+    base, conditional, dictionary = tables["base"], tables["conditional"], tables["entries"]
+
     def ci(y: np.ndarray, offset: int) -> list[float]:
         lo, hi = mutual_information_ci(tokens, y, samples=bootstrap, seed=seed + offset)
         return [round(lo, 4), round(hi, 4)]
@@ -231,6 +252,8 @@ def summarize(data: dict, vocab: int, bootstrap: int = 200, seed: int = 0) -> di
         "p_rasgo_dada_seña": conditional.round(4).tolist(),
         "p_rasgo_base": base.round(4).tolist(),
     }
+    if envidos is not None:
+        summary["p_tramo_envido_dada_seña"] = tables["envido_given"].round(4).tolist()
     by_position = summarize_positions(data, vocab)
     if by_position is not None:
         summary["por_posicion"] = by_position
