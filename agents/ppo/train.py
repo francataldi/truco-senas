@@ -22,6 +22,7 @@ from ..arena import head_to_head
 from ..base import RandomAgent
 from ..equity import EquityTable
 from ..heuristic import HeuristicAgent
+from ..registry import make_agent, spec_rules
 from .agent import PPOAgent
 from .net import NetConfig, build_net, save_checkpoint
 from .rollout import collect
@@ -59,6 +60,7 @@ class TrainConfig:
     opponent_prob: float = 0.2
     snapshot_every: int = 25
     pool_size: int = 20
+    fixed_opponent: str = ""
     eval_every: int = 25
     eval_matches: int = 100
     save_every: int = 50
@@ -198,16 +200,16 @@ def update_threads(cfg: TrainConfig) -> int:
     return max(1, min(4, (os.cpu_count() or 2) // 2))
 
 
-def evaluate(net_state: dict, rules: Rules, net_cfg: NetConfig, matches: int, seed: int) -> dict:
+def evaluate(net_state: dict, rules: Rules, net_cfg: NetConfig, matches: int, seed: int, fixed_opponent: str = "") -> dict:
     previous = torch.get_num_threads()
     torch.set_num_threads(1)
     try:
-        return _evaluate(net_state, rules, net_cfg, matches, seed)
+        return _evaluate(net_state, rules, net_cfg, matches, seed, fixed_opponent)
     finally:
         torch.set_num_threads(previous)
 
 
-def _evaluate(net_state: dict, rules: Rules, net_cfg: NetConfig, matches: int, seed: int) -> dict:
+def _evaluate(net_state: dict, rules: Rules, net_cfg: NetConfig, matches: int, seed: int, fixed_opponent: str = "") -> dict:
     net = build_net(rules, net_cfg)
     net.load_state_dict(_to_tensors(net_state))
     agent = PPOAgent(net, seed=seed)
@@ -217,7 +219,18 @@ def _evaluate(net_state: dict, rules: Rules, net_cfg: NetConfig, matches: int, s
     if rules.signals:
         scrambled = head_to_head(rules, [agent], [agent], max(10, matches // 2), seed=seed + 2, scramble_b=True)
         result["vs_self_scrambled"] = scrambled.to_dict()
+    if fixed_opponent:
+        rival = make_agent(fixed_opponent, seed=seed + 3)
+        result["vs_fixed"] = head_to_head(rules, [agent], [rival], matches, seed=seed + 3, duplicate=True).to_dict()
     return result
+
+
+def check_fixed_opponent(spec: str, rules: Rules) -> None:
+    if not spec:
+        return
+    trained = spec_rules(spec)
+    if trained is not None and trained != rules:
+        raise ValueError(f"el rival fijo {spec} se entrenó con otras reglas ({trained.to_dict()}) que las de esta corrida ({rules.to_dict()})")
 
 
 def _truncate_metrics(path: Path, iteration: int) -> None:
@@ -267,6 +280,7 @@ def _lr(cfg: TrainConfig, iteration: int) -> float:
 
 def train(cfg: TrainConfig) -> Path:
     rules = Rules(**cfg.rules)
+    check_fixed_opponent(cfg.fixed_opponent, rules)
     net_cfg = NetConfig(**cfg.net)
     device = _device(cfg.device)
     torch.set_num_threads(update_threads(cfg))
@@ -304,6 +318,8 @@ def train(cfg: TrainConfig) -> Path:
         "zero_score_prob": cfg.zero_score_prob,
     }
     settings.update(reward_settings(cfg, rules))
+    if cfg.fixed_opponent:
+        settings["opponent_prob"] = 1.0
     pool = mp.get_context("spawn").Pool(cfg.workers) if cfg.workers > 1 else None
     metrics_path = out / "metrics.csv"
     new_file = not metrics_path.exists() or start == 0
@@ -320,7 +336,7 @@ def train(cfg: TrainConfig) -> Path:
             state = _cpu_state(net)
             tasks = []
             for _ in range(cfg.workers):
-                opponent = rng.choice(snapshots) if snapshots else None
+                opponent = cfg.fixed_opponent or (rng.choice(snapshots) if snapshots else None)
                 tasks.append((state, opponent, cfg.rules, cfg.net, settings, rng.randrange(2**31)))
             results = pool.map(collect, tasks) if pool is not None else [collect(t) for t in tasks]
             batch = _merge(results)
@@ -343,15 +359,19 @@ def train(cfg: TrainConfig) -> Path:
                 "win_vs_random": "",
                 "signal_value": "",
             }
-            if (it + 1) % cfg.snapshot_every == 0:
+            if cfg.fixed_opponent:
+                row["win_vs_fixed"] = ""
+            if (it + 1) % cfg.snapshot_every == 0 and not cfg.fixed_opponent:
                 snapshots.append(_cpu_state(net))
                 snapshots = snapshots[-cfg.pool_size :]
             if (it + 1) % cfg.eval_every == 0 or it + 1 == cfg.iterations:
-                ev = evaluate(_cpu_state(net), rules, net_cfg, cfg.eval_matches, seed=it)
+                ev = evaluate(_cpu_state(net), rules, net_cfg, cfg.eval_matches, seed=it, fixed_opponent=cfg.fixed_opponent)
                 row["win_vs_heuristic"] = ev["vs_heuristic"]["win_rate"]
                 row["win_vs_random"] = ev["vs_random"]["win_rate"]
                 if "vs_self_scrambled" in ev:
                     row["signal_value"] = ev["vs_self_scrambled"]["win_rate"]
+                if "vs_fixed" in ev:
+                    row["win_vs_fixed"] = ev["vs_fixed"]["win_rate"]
                 with open(out / "eval.jsonl", "a", encoding="utf-8") as f:
                     f.write(json.dumps({"iteration": it + 1, **ev}) + "\n")
             if writer is None:

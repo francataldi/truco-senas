@@ -11,8 +11,12 @@ from truco.engine import TrucoHand
 from truco.features import hand_features
 from truco.rules import Rules
 
+from ..base import Agent
 from ..equity import EquityTable
+from ..registry import make_agent
 from .net import NetConfig, TrucoNet, build_net
+
+_FIXED: dict[str, TrucoNet | Agent] = {}
 
 
 def _scores(rng: random.Random, rules: Rules, zero_prob: float) -> tuple[int, int]:
@@ -41,7 +45,7 @@ def _gae(values: list[float], reward: float, gamma: float, lam: float) -> tuple[
     return adv, returns
 
 
-def run_rollouts(net: TrucoNet, opponent: TrucoNet | None, rules: Rules, settings: dict, seed: int) -> dict:
+def run_rollouts(net: TrucoNet, opponent: TrucoNet | Agent | None, rules: Rules, settings: dict, seed: int) -> dict:
     rng = random.Random(seed)
     torch.manual_seed(seed)
     n_hands = int(settings["hands"])
@@ -113,6 +117,10 @@ def run_rollouts(net: TrucoNet, opponent: TrucoNet | None, rules: Rules, setting
             items = groups[key]
             if not items:
                 continue
+            if isinstance(model, Agent):
+                for i, seat, _, _ in items:
+                    chosen[i] = model.act(active[i]["hand"], seat)
+                continue
             obs = torch.from_numpy(np.stack([it[2] for it in items]))
             mask = torch.from_numpy(np.stack([it[3] for it in items]))
             with torch.no_grad():
@@ -160,6 +168,20 @@ def run_rollouts(net: TrucoNet, opponent: TrucoNet | None, rules: Rules, setting
     return batch
 
 
+def frozen_net(path: str) -> TrucoNet:
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    net = build_net(Rules.from_dict(payload["rules"]), NetConfig(**payload["net"]))
+    net.load_state_dict(payload["model"])
+    return net.eval()
+
+
+def fixed_opponent(spec: str, seed: int) -> TrucoNet | Agent:
+    if spec not in _FIXED:
+        kind, _, path = spec.partition(":")
+        _FIXED[spec] = frozen_net(path) if kind == "ppo" else make_agent(spec, seed=seed)
+    return _FIXED[spec]
+
+
 def collect(args: tuple) -> dict:
     state, opponent_state, rules_dict, net_dict, settings, seed = args
     torch.set_num_threads(1)
@@ -169,7 +191,9 @@ def collect(args: tuple) -> dict:
     net.load_state_dict({k: torch.as_tensor(v) for k, v in state.items()})
     net.eval()
     opponent = None
-    if opponent_state is not None:
+    if isinstance(opponent_state, str):
+        opponent = fixed_opponent(opponent_state, seed)
+    elif opponent_state is not None:
         opponent = build_net(rules, cfg)
         opponent.load_state_dict({k: torch.as_tensor(v) for k, v in opponent_state.items()})
         opponent.eval()
