@@ -134,7 +134,7 @@ La corrida larga lo confirma por su cuenta: se entrenó de cero y eligió otras 
 
 <p align="center"><img src="docs/img/posiciones_parejas_espias.png" alt="Tabla de colores de la pareja entrenada con espías: el mano hace siempre el mismo gesto, el segundo alterna dos gestos que no dicen nada, el tercero usa dos gestos que anuncian su mejor carta y el pie usa tres gestos cuyo sentido depende de la seña del segundo" width="900"></p>
 
-Entrenamos otra pareja con rivales que pescan la mitad de los gestos, en vez de uno de cada cinco. Antes este README decía que con espías "se callan", porque eso daba la versión corta de esta pareja. Con el entrenamiento largo no se calló: cambió la forma de hablar, y **cada lugar de la ronda hizo algo distinto**.
+Entrenamos otra pareja con rivales que pescan la mitad de los gestos, en vez de uno de cada cinco. Antes este README decía que con espías "se callan"; venía de la versión corta de esta pareja, que casi no decía nada sobre su mejor carta. Con el entrenamiento largo no se calló: cambió la forma de hablar, y **cada lugar de la ronda hizo algo distinto**.
 
 - **El mano se calla del todo**: hace siempre lengua afuera.
 - **El segundo tira una moneda**: hace boca a la izquierda o ojos cerrados, mitad y mitad, sin que tenga nada que ver con sus cartas ni con su envido.
