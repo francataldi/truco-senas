@@ -4,6 +4,7 @@ import contextlib
 import json
 import threading
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from agents.base import Agent, RandomAgent
@@ -63,7 +64,64 @@ def summarize_ppo(rules) -> str:
     return "Una IA que se inventó sus propias señas para hablar con su compañero."
 
 
-def describe_ppo(run: str, rules, win: float | None, greedy: bool) -> str:
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " y " + names[-1]
+
+
+def _hundred(p: float) -> int:
+    return int((Decimal(str(p)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def contrast_sentence(signals: dict | None) -> str | None:
+    if not signals:
+        return None
+    from .dictionary import from_summary
+
+    try:
+        contrast = from_summary(signals, "archivo").contrast
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not contrast:
+        return None
+    a, b = contrast["sides"]
+    return (
+        "Y no tiene un solo diccionario: el mismo gesto cambia de sentido según el lugar que le toca en la ronda de señas. "
+        f"«{contrast['gesture'].capitalize()}» quiere decir «{a['label']}» si la hace el {a['name']} "
+        f"(es cierto {_hundred(a['p'])} de cada 100 veces) y «{b['label']}» si la hace el {b['name']} ({_hundred(b['p'])} de cada 100)."
+    )
+
+
+def quiet_sentence(signals: dict | None) -> str | None:
+    if not signals:
+        return None
+    rows = (signals.get("por_posicion") or {}).get("posiciones") or []
+    try:
+        same = [r["nombre"] for r in rows if r["entropia_señas_bits"] < 0.2]
+        noise = [r["nombre"] for r in rows if r["nombre"] not in same and r["mi_carta_mas_alta_bits"] + r["mi_envido_bits"] < 0.02]
+        talkers = [r for r in rows if r["nombre"] not in same + noise]
+        if not rows or not (same or noise) or not talkers:
+            guess = signals["acierto_carta_mas_alta"]
+            return (
+                "Y se nota: mirando sus gestos se adivina cuál es su mejor carta (un ancho, un siete bravo, un tres…) "
+                f"{_hundred(guess['con_seña'])} de cada 100 veces, contra {_hundred(guess['sin_seña'])} sin mirarlos."
+            )
+        best = max(talkers, key=lambda r: r["mi_carta_mas_alta_bits"])
+        guess = best["acierto_carta_mas_alta"]
+    except (KeyError, TypeError, ValueError):
+        return None
+    quiet = []
+    if same:
+        quiet.append(f"{'el ' + _join(same)} {'hace' if len(same) == 1 else 'hacen'} siempre el mismo gesto")
+    if noise:
+        quiet.append(f"{'el ' + _join(noise)} {'hace gestos' if len(noise) == 1 else 'hacen gestos'} que no dicen nada")
+    return (
+        f"Y se nota: {' y '.join(quiet)}. "
+        f"El que más habla es el {best['nombre']}: mirando su gesto se adivina cuál es su mejor carta (un ancho, un siete bravo, un tres…) "
+        f"{_hundred(guess['con_seña'])} de cada 100 veces, contra {_hundred(guess['sin_seña'])} sin mirarlo."
+    )
+
+
+def describe_ppo(run: str, rules, win: float | None, greedy: bool, signals: dict | None = None, ci: list | None = None) -> str:
     parts = [
         "Aprendió a jugar sola, sin que nadie le explique cómo: "
         "jugó millones de manos en pareja con copias de sí misma y se fue quedando con lo que la hacía ganar."
@@ -85,16 +143,18 @@ def describe_ppo(run: str, rules, win: float | None, greedy: bool) -> str:
             "Le hace gestos a su compañero antes de cada mano, pero se crió en mesas donde los rivales veían la mitad de esos gestos, "
             "así que avisar sus cartas también le servía al rival."
         )
-        if run == "parejas_espias":
-            parts.append("Por eso casi dejó de hacerlo: sus gestos dicen muy poco, apenas una pista de si tiene mucho envido.")
+        quiet = quiet_sentence(signals) if run == "parejas_espias" else None
+        if quiet:
+            parts.append(quiet)
     else:
         parts.append(
             "Antes de cada mano le hace un gesto a su compañero (cejas, guiño, boca torcida…) para contarle qué cartas tiene. "
             "Qué significa cada gesto lo inventó ella, así que no es el código de siempre del truco: "
             "en la partida, el panel de señas muestra qué quiere decir cada uno."
         )
-        if run == "parejas_senas":
-            parts.append("Igual llegó sola a algo parecido a las señas de la gente: con «boca a la derecha» avisa que tiene un ancho.")
+        contrast = contrast_sentence(signals) if run == "parejas_senas" else None
+        if contrast:
+            parts.append(contrast)
     if greedy:
         parts.append(
             "Esta versión «sin dudar» hace siempre la jugada que más le gusta; la normal a veces elige otra, "
@@ -102,22 +162,39 @@ def describe_ppo(run: str, rules, win: float | None, greedy: bool) -> str:
         )
     if win is not None:
         who = "la versión normal gana" if greedy else "gana"
-        wins = round(100 * win)
+        wins = win_text(win, ci)
         if rules.signals or rules.num_players == 2:
-            parts.append(f"Contra el jugador clásico, {who} {wins} de cada 100 partidos.")
+            parts.append(f"Contra el jugador clásico, {who} {wins}.")
         else:
             parts.append(
-                f"Contra el jugador clásico, en una mesa donde nadie hace señas, {who} {wins} de cada 100 partidos. "
+                f"Contra el jugador clásico, en una mesa donde nadie hace señas, {who} {wins}. "
                 "Ese número no se compara directo con el de las otras IA."
             )
     return " ".join(parts)
 
 
-def describe_cfr(win: float | None, greedy: bool) -> str:
+def count_words(n: int) -> str:
+    if n >= 1_000_000:
+        millions = n / 1_000_000
+        if millions == 1:
+            return "un millón de"
+        text = f"{millions:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+        return f"{text} millones de"
+    return f"{n:,}".replace(",", ".")
+
+
+def win_text(win: float, ci: list | None) -> str:
+    if ci and len(ci) == 2:
+        return f"{_hundred(win)} de cada 100 partidos (entre {_hundred(ci[0])} y {_hundred(ci[1])})"
+    return f"{_hundred(win)} de cada 100 partidos"
+
+
+def describe_cfr(win: float | None, greedy: bool, iterations: int | None = None, ci: list | None = None) -> str:
+    deals = f"{count_words(int(iterations))} repartos" if iterations else "muchísimos repartos"
     parts = [
         "No es una red neuronal: es una tabla enorme que dice qué conviene hacer en cada situación, "
         "armada con un método de teoría de juegos (MCCFR) que también se usa para el póker. "
-        "Jugó un millón de repartos de práctica contra sí mismo y, en cada situación, anotó cuánto se arrepentía "
+        f"Jugó {deals} de práctica contra sí mismo y, en cada situación, anotó cuánto se arrepentía "
         "de no haber elegido otra jugada; de a poco fue eligiendo más seguido lo que menos arrepentimiento le dejaba.",
         "Para que la tabla entre en memoria agrupa situaciones parecidas, como «tengo una carta altísima y 28 de envido». "
         "Juega solo mano a mano, sin señas.",
@@ -129,7 +206,7 @@ def describe_cfr(win: float | None, greedy: bool) -> str:
         )
     if win is not None:
         who = "la versión normal gana" if greedy else "gana"
-        parts.append(f"Contra el jugador clásico, mano a mano, {who} {round(100 * win)} de cada 100 partidos.")
+        parts.append(f"Contra el jugador clásico, mano a mano, {who} {win_text(win, ci)}.")
     return " ".join(parts)
 
 
@@ -191,6 +268,16 @@ def _last_eval(run_dir: Path) -> dict | None:
         return json.loads(last)
     except json.JSONDecodeError:
         return None
+
+
+def _measurement(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _reward_scale(run_dir: Path) -> float:
@@ -290,13 +377,18 @@ class Catalog:
             with contextlib.suppress(ValueError):
                 meta = json.loads(sidecar.read_text(encoding="utf-8"))
         win = (meta.get("vs_heuristic") or {}).get("win_rate")
+        measured = _measurement(path.with_name(f"{path.stem}_vs_heuristico.json"))
+        win = measured.get("win_rate", win)
+        ci = measured.get("ci95")
         details = {"players": [2], "signals": False, "infosets": len(policy), "iterations": meta.get("iterations", policy.meta.get("iterations"))}
         if win is not None:
             details["win_vs_heuristic"] = win
+        if ci:
+            details["win_vs_heuristic_ci95"] = ci
         greedy = kind == "cfr-greedy"
         label = f"Bot de teoría de juegos{' · sin dudar' if greedy else ''}"
         summary = "Un bot que busca la estrategia más difícil de aprovechar, como en el póker."
-        return AgentInfo(spec, kind, "cfr", label, describe_cfr(win, greedy), path, details, summary=summary)
+        return AgentInfo(spec, kind, "cfr", label, describe_cfr(win, greedy, details["iterations"], ci), path, details, summary=summary)
 
     def load_policy(self, path: Path):
         with self._lock:
@@ -329,13 +421,15 @@ class Catalog:
         evaluation = _last_eval(path.parent)
         if evaluation and "vs_heuristic" in evaluation:
             details["win_vs_heuristic"] = evaluation["vs_heuristic"].get("win_rate")
-        duplicate = path.parent / "vs_heuristico.json"
-        if duplicate.is_file():
-            with contextlib.suppress(ValueError):
-                details["win_vs_heuristic"] = json.loads(duplicate.read_text(encoding="utf-8")).get("win_rate", details.get("win_vs_heuristic"))
+        measured = _measurement(path.parent / "vs_heuristico.json")
+        if "win_rate" in measured:
+            details["win_vs_heuristic"] = measured["win_rate"]
+        if measured.get("ci95"):
+            details["win_vs_heuristic_ci95"] = measured["ci95"]
         name = RUN_NAMES.get(path.parent.name if path.stem == "last" else "", f"IA · {run}")
         label = f"{name}{' · sin dudar' if kind == 'ppo-greedy' else ''}"
-        description = describe_ppo(run, rules, details.get("win_vs_heuristic"), kind == "ppo-greedy")
+        signals = _measurement(path.parent / "senas" / "diccionario.json") if rules.signals else {}
+        description = describe_ppo(run, rules, details.get("win_vs_heuristic"), kind == "ppo-greedy", signals, details.get("win_vs_heuristic_ci95"))
         return AgentInfo(spec, kind, "ppo", label, description, path, details, summary=summarize_ppo(rules))
 
     def load_net(self, path: Path) -> tuple:

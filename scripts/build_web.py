@@ -64,6 +64,9 @@ def bundle_cfr(zf: zipfile.ZipFile, path: Path) -> bool:
     sidecar = path.with_suffix(".json")
     if sidecar.is_file():
         zf.write(sidecar, "runs/cfr/heads_up.json")
+    measured = path.with_name(f"{path.stem}_vs_heuristico.json")
+    if measured.is_file():
+        zf.write(measured, "runs/cfr/heads_up_vs_heuristico.json")
     return True
 
 
