@@ -13,7 +13,7 @@ from agents.cfr import MCCFR
 from agents.ppo.net import NetConfig, build_net, save_checkpoint
 from agents.signal_analysis import ENVIDO_NAMES, TOP_CARD_NAMES, envido_bucket, summarize, top_card_bucket
 from demo.catalog import Catalog
-from demo.dictionary import RARE, UNUSED, from_summary
+from demo.dictionary import RARE, UNUSED, concept_holds, from_summary
 from demo.service import DemoService, Settings, route
 from truco.cards import N_CARDS
 from truco.features import FEATURE_NAMES, hand_features
@@ -212,3 +212,48 @@ def test_build_web_bundles_positions_and_measurements(runs, tmp_path):
         assert {"runs/cfr/heads_up_vs_heuristico.json", "runs/parejas_senas/vs_heuristico.json"} <= names
         bundled = json.loads(zf.read("runs/parejas_senas/senas/diccionario.json"))
     assert len(bundled["por_posicion"]["posiciones"][3]["diccionario"]) > 0
+
+
+def handmade_summary() -> dict:
+    tops = {
+        0: {"ancho": 0.6, "siete bravo": 0.4},
+        1: {"tres": 0.3, "dos": 0.25, "falso o 12": 0.2, "11 o 10": 0.15, "baja": 0.1},
+        2: {"tres": 1.0},
+    }
+    envidos = {
+        0: {"menos de 20": 0.3, "20 a 26": 0.3, "27 a 29": 0.25, "30 o más": 0.15},
+        1: {"menos de 20": 0.6, "20 a 26": 0.4},
+        2: {"30 o más": 1.0},
+    }
+    freq = {0: 0.3, 1: 0.685, 2: 0.015}
+    entries = [
+        {
+            "seña": t,
+            "frecuencia": freq[t],
+            "p_carta_mas_alta": {name: tops[t].get(name, 0.0) for name in TOP_CARD_NAMES},
+            "p_tramo_envido": {name: envidos[t].get(name, 0.0) for name in ENVIDO_NAMES},
+        }
+        for t in freq
+    ]
+    cond = np.zeros((8, len(FEATURE_NAMES)))
+    cond[0, :4] = [0.32, 0.3, 0.2, 0.2]
+    cond[2, FEATURE_NAMES.index("envido_30")] = 1.0
+    return {"diccionario": entries, "p_rasgo_dada_seña": cond.tolist(), "p_rasgo_base": (cond.T @ np.array([freq.get(t, 0.0) for t in range(8)])).tolist()}
+
+
+def test_demo_labels_follow_the_readme_rule():
+    words = from_summary(handmade_summary(), "archivo")
+    assert words.tokens[0].label == "un ancho o un siete bravo" and words.tokens[0].confidence == 1.0
+    assert words.tokens[1].label == "ni ancho ni siete bravo" and words.tokens[1].confidence == 1.0
+    assert words.tokens[2].label == RARE
+
+
+def test_new_labels_are_checked_against_the_cards():
+    rng = random.Random(0)
+    combos = [sorted(rng.sample(range(N_CARDS), 3)) for _ in range(400)]
+    for cards in combos:
+        brava = top_card_bucket(cards) <= TOP_CARD_NAMES.index("siete bravo")
+        assert concept_holds("un ancho o un siete bravo", cards) is brava
+        assert concept_holds("ni ancho ni siete bravo", cards) is (not brava)
+        assert concept_holds("menos de 27 de envido", cards) is (envido_bucket(cards) <= ENVIDO_NAMES.index("20 a 26"))
+        assert concept_holds("menos de 20 de envido", cards) is (envido_bucket(cards) == 0)

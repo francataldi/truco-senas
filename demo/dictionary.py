@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from agents.heuristic import mute_signal
-from agents.signal_analysis import TOP_CARD_NAMES, collect_signals, summarize, top_card_bucket
+from agents.signal_analysis import ENVIDO_NAMES, TOP_CARD_NAMES, collect_signals, envido_bucket, summarize, top_card_bucket
 from truco.cards import N_CARDS
 from truco.features import FEATURE_NAMES, hand_features
 from truco.rules import Rules
@@ -45,22 +45,25 @@ CONCEPTS = (
     ("7 de oro", "feature", ("siete_oro",)),
     ("un ancho", "top", ("ancho",)),
     ("siete bravo", "top", ("siete bravo",)),
+    ("un ancho o un siete bravo", "top", ("ancho", "siete bravo")),
     ("un tres", "top", ("tres",)),
     ("un dos", "top", ("dos",)),
     ("30 o más de envido", "feature", ("envido_30",)),
     ("27 o más de envido", "feature", ("envido_27",)),
+    ("menos de 27 de envido", "envido", ("menos de 20", "20 a 26")),
+    ("menos de 20 de envido", "envido", ("menos de 20",)),
     ("dos cartas bravas", "feature", ("dos_bravas",)),
     ("a lo sumo un dos", "top", ("dos", "falso o 12", "11 o 10", "baja")),
+    ("ni ancho ni siete bravo", "top", ("tres", "dos", "falso o 12", "11 o 10", "baja")),
     ("no tengo nada", "top", ("falso o 12", "11 o 10", "baja")),
 )
 UNCLEAR = "sin significado claro"
 UNUSED = "no la usa"
 RARE = "casi no la usa"
-MIN_FREQ = 0.01
+MIN_FREQ = 0.02
 MIN_CONTRAST = 0.4
-MIN_P = 0.35
-MIN_LIFT = 1.25
-MIN_SCORE = 0.1
+MIN_P = 0.4
+MIN_LIFT = 1.2
 
 
 def concept_holds(label: str | None, cards: list[int]) -> bool | None:
@@ -69,6 +72,8 @@ def concept_holds(label: str | None, cards: list[int]) -> bool | None:
             if kind == "feature":
                 features = hand_features(cards)
                 return bool(any(features[FEATURE_NAMES.index(k)] > 0.5 for k in keys))
+            if kind == "envido":
+                return ENVIDO_NAMES[envido_bucket(cards)] in keys
             return TOP_CARD_NAMES[top_card_bucket(cards)] in keys
     return None
 
@@ -130,10 +135,20 @@ class Dictionary:
         return asdict(self)
 
 
-def _concept_probability(kind: str, keys: tuple[str, ...], features: np.ndarray, top: np.ndarray) -> float:
+def _concept_probability(kind: str, keys: tuple[str, ...], features: np.ndarray, top: np.ndarray, envido: np.ndarray) -> float:
     if kind == "feature":
         return float(sum(features[FEATURE_NAMES.index(k)] for k in keys))
+    if kind == "envido":
+        return float(sum(envido[ENVIDO_NAMES.index(k)] for k in keys))
     return float(sum(top[TOP_CARD_NAMES.index(k)] for k in keys))
+
+
+def _divergence(p: float, q: float) -> float:
+    total = 0.0
+    for a, b in ((p, q), (1 - p, 1 - q)):
+        if a > 0:
+            total += a * math.log2(a / max(b, 1e-12))
+    return total
 
 
 def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = None) -> Dictionary:
@@ -144,12 +159,16 @@ def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = 
     entries = {int(e["seña"]): e for e in summary.get("diccionario", [])}
     freq = np.zeros(vocab)
     top_given = np.zeros((vocab, len(TOP_CARD_NAMES)))
+    envido_given = np.zeros((vocab, len(ENVIDO_NAMES)))
     for t, entry in entries.items():
         if t < vocab:
             freq[t] = float(entry.get("frecuencia", 0.0))
             dist = entry.get("p_carta_mas_alta", {})
             top_given[t] = [float(dist.get(name, 0.0)) for name in TOP_CARD_NAMES]
+            tramos = entry.get("p_tramo_envido", {})
+            envido_given[t] = [float(tramos.get(name, 0.0)) for name in ENVIDO_NAMES]
     base_top = freq @ top_given if freq.sum() > 0 else exact_top
+    base_envido = freq @ envido_given
     tokens = []
     for t in range(vocab):
         name = gesture(t)[0]
@@ -161,14 +180,14 @@ def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = 
             continue
         scored = []
         for label, kind, keys in CONCEPTS:
-            p = min(1.0, _concept_probability(kind, keys, cond[t], top_given[t]))
-            base = _concept_probability(kind, keys, base_feat, base_top)
+            p = min(1.0, _concept_probability(kind, keys, cond[t], top_given[t], envido_given[t]))
+            base = _concept_probability(kind, keys, base_feat, base_top, base_envido)
             lift = p / max(base, 1e-9)
-            score = p * math.log2(lift) if p >= MIN_P and lift >= MIN_LIFT else 0.0
+            score = _divergence(p, base) if p >= MIN_P and lift >= MIN_LIFT and base > 0 else 0.0
             scored.append((score, label, p, lift))
         scored.sort(key=lambda item: -item[0])
         best_score, best_label, best_p, _ = scored[0]
-        label = best_label if best_score >= MIN_SCORE else UNCLEAR
+        label = best_label if best_score > 0 else UNCLEAR
         concepts = [
             {"label": lab, "p": round(p, 3), "lift": round(lift, 2)}
             for score, lab, p, lift in scored[:3]
