@@ -139,3 +139,49 @@ def test_exploiter_configs_play_with_the_rules_of_their_rival(name):
     else:
         assert cfg.fixed_opponent == "heuristic"
         assert rules == Rules()
+
+
+def _fake_exploiter(base, key, rules, spec, measure):
+    run = base / f"explotador_{key}"
+    run.mkdir(parents=True)
+    (run / "config.json").write_text(json.dumps({"rules": rules.to_dict(), "iterations": 100, "fixed_opponent": spec}), encoding="utf-8")
+    fixed = [{"matches": 100, "win_rate": 0.3 + i / 500, "ci95": [0.2, 0.5]} for i in (50, 100)]
+    lines = [{"iteration": i, "vs_heuristic": {"win_rate": 0.5}, "vs_fixed": f} for i, f in zip((50, 100), fixed)]
+    (run / "eval.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
+    (run / "iter_000100.pt").write_bytes(b"")
+    if measure is not None:
+        (run / "vs_rival.json").write_text(json.dumps(measure), encoding="utf-8")
+    return run
+
+
+def test_exploitability_summary_reads_comparar_and_evaluate_outputs(tmp_path):
+    import importlib.util
+    import subprocess
+    import sys
+
+    base = tmp_path / "runs_experimentos"
+    comparar = {"b": "heuristic", "rules": PAREJAS.to_dict(), "duplicado": True, "partidos": 400, "gana_a": 0.8, "diferencia_por_mano": {"diff": 0.9}}
+    _fake_exploiter(base, "clasico", PAREJAS, "heuristic", comparar)
+    evaluate = {"b": "ppo:runs_largo\\duelo\\last.pt", "rules": HU.to_dict(), "duplicado": True, "matches": 200, "win_rate": 0.55}
+    _fake_exploiter(base, "duelo", HU, "ppo:runs_largo/duelo/last.pt", evaluate)
+    _fake_exploiter(base, "teoria_de_juegos", HU, "cfr:x.npz", {**evaluate, "b": "cfr:x.npz", "rules": PAREJAS.to_dict(), "win_rate": 0.6})
+    _fake_exploiter(base, "senas", PAREJAS, "ppo:runs_largo/parejas_senas/last.pt", None)
+    out = tmp_path / "salida"
+    script = ROOT / "scripts" / "explotabilidad.py"
+    cmd = [sys.executable, str(script), "--base", str(base), "--out", str(out)]
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=ROOT, timeout=300)
+    assert done.returncode == 0, done.stderr
+    summary = json.loads((out / "explotabilidad.json").read_text(encoding="utf-8"))
+    rows = {r["clave"]: r for r in summary["explotadores"]}
+    assert [r["clave"] for r in summary["explotadores"]] == ["senas", "duelo", "teoria_de_juegos", "clasico"]
+    assert rows["senas"]["final"] is None and rows["senas"]["terminado"]
+    assert rows["clasico"]["final"]["tasa"] == 0.8 and rows["clasico"]["final"]["ci95"][0] < 0.8 < rows["clasico"]["final"]["ci95"][1]
+    assert rows["duelo"]["final"]["rival_coincide"] and rows["duelo"]["final"]["reglas_coinciden"]
+    assert not rows["teoria_de_juegos"]["final"]["reglas_coinciden"]
+    assert len(rows["duelo"]["curva"]) == 2
+    assert (out / "explotabilidad.png").stat().st_size > 0
+    assert "IA de mano a mano" in done.stdout and "80,0% (entre" in done.stdout
+    spec = importlib.util.spec_from_file_location("explotabilidad", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert list(module._smooth(np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]), 5)) == [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
