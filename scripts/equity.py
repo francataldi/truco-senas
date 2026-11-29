@@ -9,21 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 
 from agents.equity import build_table, plot_table, simulate_counts
-from agents.registry import spec_rules
-from truco.rules import Rules
-
-
-def resolve_rules(spec: str, players: int | None, target: int, spy: float | None, no_signals: bool) -> Rules:
-    base = spec_rules(spec) or Rules()
-    fields = base.to_dict()
-    fields["target"] = target
-    if players is not None:
-        fields["num_players"] = players
-    if spy is not None:
-        fields["spy_prob"] = spy
-    if no_signals:
-        fields["signals"] = False
-    return Rules(**fields)
+from agents.simulate import resolve_rules
 
 
 def main() -> None:

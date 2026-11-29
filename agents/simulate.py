@@ -7,9 +7,11 @@ import numpy as np
 
 from truco import actions as A
 from truco.engine import TrucoHand
+from truco.rules import Rules
 
 from .base import Agent
 from .ppo.policy import PolicyAgent
+from .registry import spec_rules
 
 
 @dataclass
@@ -80,3 +82,16 @@ def run_games(
                 survivors.append(game)
         active[:] = survivors
         refill()
+
+
+def resolve_rules(spec: str, players: int | None, target: int, spy: float | None, no_signals: bool) -> Rules:
+    base = spec_rules(spec) or Rules()
+    fields = base.to_dict()
+    fields["target"] = target
+    if players is not None:
+        fields["num_players"] = players
+    if spy is not None:
+        fields["spy_prob"] = spy
+    if no_signals:
+        fields["signals"] = False
+    return Rules(**fields)
