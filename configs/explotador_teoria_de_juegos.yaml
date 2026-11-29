@@ -1,0 +1,27 @@
+rules:
+  num_players: 2
+  target: 30
+  flor: false
+  signals: false
+net:
+  hidden: 512
+  depth: 3
+iterations: 3000
+workers: 5
+hands_per_worker: 1024
+parallel_hands: 128
+minibatch: 8192
+epochs: 4
+lr: 0.0003
+lr_final: 0.00005
+entropy_coef: 0.01
+signal_entropy_coef: 0.0
+signal_coef: 0.0
+aux_coef: 0.0
+eval_every: 50
+eval_matches: 100
+save_every: 50
+fixed_opponent: cfr:runs_largo/cfr/heads_up.npz
+out_dir: runs_experimentos/explotador_teoria_de_juegos
+device: auto
+amp: true

@@ -12,7 +12,7 @@ from agents.heuristic import HeuristicAgent
 from agents.ppo.net import NetConfig, build_net, save_checkpoint
 from agents.ppo.rollout import collect, run_rollouts
 from agents.ppo.train import TrainConfig, train
-from truco.rules import Rules
+from truco.rules import HEADS_UP, Rules
 
 PAREJAS = Rules(num_players=4, signals=True)
 HU = Rules(num_players=2, signals=False)
@@ -113,3 +113,29 @@ def test_classic_rival_plays_both_seats_of_its_team():
     net = build_net(PAREJAS, NetConfig(hidden=16, depth=1))
     batch = run_rollouts(net, rival, PAREJAS, {**SETTINGS, "hands": 4}, seed=3)
     assert batch["stats"]["hands"] == 4
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RIVALES = {
+    "senas": "ppo_principal_largo",
+    "espias": "ppo_espias_largo",
+    "sin_senas": "ppo_sin_senas_largo",
+    "duelo": "ppo_duelo",
+}
+
+
+@pytest.mark.parametrize("name", ["senas", "espias", "sin_senas", "duelo", "teoria_de_juegos", "clasico"])
+def test_exploiter_configs_play_with_the_rules_of_their_rival(name):
+    cfg = TrainConfig.from_yaml(ROOT / "configs" / f"explotador_{name}.yaml")
+    assert cfg.out_dir == f"runs_experimentos/explotador_{name}"
+    rules = Rules(**cfg.rules)
+    if name in RIVALES:
+        rival = TrainConfig.from_yaml(ROOT / "configs" / f"{RIVALES[name]}.yaml")
+        assert cfg.fixed_opponent == f"ppo:{rival.out_dir}/last.pt"
+        assert rules == Rules(**rival.rules)
+    elif name == "teoria_de_juegos":
+        assert cfg.fixed_opponent == "cfr:runs_largo/cfr/heads_up.npz"
+        assert rules == HEADS_UP
+    else:
+        assert cfg.fixed_opponent == "heuristic"
+        assert rules == Rules()
