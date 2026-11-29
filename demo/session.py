@@ -221,6 +221,9 @@ class GameSession:
     def _hides_mind(self, seat: int) -> bool:
         return not self._sees_cards(seat)
 
+    def position(self, seat: int) -> int:
+        return (seat - self.hand.mano) % self.hand.n
+
     def _visible_token(self, seat: int) -> int | None:
         hand = self.hand
         if self.viewer is None or self.open_cards or hand.done:
@@ -231,7 +234,7 @@ class GameSession:
         hand = self.hand
         if A.is_signal(action):
             token = A.signal_token(action)
-            meaning = self.seats[seat].language.label(token)
+            meaning = self.seats[seat].language.label(token, self.position(seat))
             name = gesture(token)[0].capitalize()
             return f"{name} · {meaning}" if meaning else name
         if action in A.PLAY_ACTIONS:
@@ -252,7 +255,13 @@ class GameSession:
             item = {"action": action, "label": self.label(seat, action)}
             if A.is_signal(action):
                 token = A.signal_token(action)
-                item.update(kind="signal", token=token, gesture=gesture(token)[0], meaning=self.seats[seat].language.label(token))
+                item.update(
+                    kind="signal",
+                    token=token,
+                    gesture=gesture(token)[0],
+                    meaning=self.seats[seat].language.label(token, self.position(seat)),
+                    position=self.position(seat),
+                )
             elif action in A.PLAY_ACTIONS:
                 item.update(kind="card", slot=action, card=card_payload(hand.hands[seat][action]))
             elif action == A.TRUCO:
@@ -316,7 +325,7 @@ class GameSession:
             else:
                 text = f"{who} {gesture(token)[1]}"
             visible_spies = spied if self.viewer is None or self.open_cards else [o for o in spied if o == self.viewer]
-            self._emit("signal", seat, text, token=token, spied_by=visible_spies, thought=mind)
+            self._emit("signal", seat, text, token=token, position=self.position(seat), spied_by=visible_spies, thought=mind)
         elif action in A.PLAY_ACTIONS:
             card = hand.table[round_before][seat]
             text = f"Jugaste el {card_name(card)}" if self._me(seat) else f"{who} jugó el {card_name(card)}"
@@ -392,8 +401,8 @@ class GameSession:
             token = hand.signals_sent[s]
             if token is None:
                 continue
-            label = self.seats[s].language.label(token)
-            checks[str(s)] = {"token": token, "label": label, "holds": concept_holds(label, hand.hands[s])}
+            label = self.seats[s].language.label(token, self.position(s))
+            checks[str(s)] = {"token": token, "position": self.position(s), "label": label, "holds": concept_holds(label, hand.hands[s])}
         self._emit("hand_end", None, text, winner=team, reason=reason, points=list(hand.points), checks=checks, minds=self.hidden_minds)
         if self.match.done:
             w = self.match.winner
@@ -451,7 +460,7 @@ class GameSession:
         signals = []
         for s in range(hand.n):
             token = self._visible_token(s)
-            signals.append({"seat": s, "sent": hand.signals_sent[s] is not None, "token": token})
+            signals.append({"seat": s, "position": self.position(s), "sent": hand.signals_sent[s] is not None, "token": token})
         if hand.done:
             phase = "match_over" if self.match.done else "hand_over"
         else:

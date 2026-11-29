@@ -22,6 +22,19 @@ function capital(text) {
   return text ? text[0].toUpperCase() + text.slice(1) : '';
 }
 
+export function wordsAt(language, position) {
+  if (!language) return null;
+  const parts = language.positions || [];
+  return position != null && parts[position] ? parts[position] : language;
+}
+
+function contrast(language) {
+  const c = language.contrast;
+  if (!c || !c.sides || c.sides.length < 2) return '';
+  const [a, b] = c.sides;
+  return `Por ejemplo, «${c.gesture}» quiere decir «${a.label}» si la hace el ${a.name} y «${b.label}» si la hace el ${b.name}.`;
+}
+
 export class Log {
   constructor(root, hint) {
     this.root = root;
@@ -66,10 +79,20 @@ export class SignalsPanel {
     this.spied = new Set();
     this.language = null;
     this.open = null;
+    this.position = null;
+    this.dicHand = null;
     this.root.addEventListener('click', (event) => {
       const tab = event.target.closest('[data-lang]');
       if (tab) {
         this.language = tab.dataset.lang;
+        this.open = null;
+        this.position = null;
+        this.renderDictionary();
+        return;
+      }
+      const spot = event.target.closest('[data-pos]');
+      if (spot) {
+        this.position = spot.dataset.pos === 'todas' ? 'todas' : Number(spot.dataset.pos);
         this.open = null;
         this.renderDictionary();
         return;
@@ -101,6 +124,8 @@ export class SignalsPanel {
     this.checks = null;
     this.spied = new Set();
     this.open = null;
+    this.position = null;
+    this.dicHand = null;
     if (game.players === 2) {
       this.language = null;
       this.root.innerHTML = `<div class="nota-duelo">
@@ -120,6 +145,7 @@ export class SignalsPanel {
   newHand() {
     this.checks = null;
     this.spied = new Set();
+    this.position = null;
   }
 
   update(state, event = null) {
@@ -127,12 +153,31 @@ export class SignalsPanel {
     if (event && event.type === 'signal' && event.spied_by && event.spied_by.length) this.spied.add(event.seat);
     if (event && event.type === 'hand_end') this.checks = event.checks || null;
     this.renderRows(event && event.type === 'signal' ? event.seat : null);
+    if (this.game.players !== 2 && this.dicHand !== state.hand) {
+      this.dicHand = state.hand;
+      this.renderDictionary();
+    }
+  }
+
+  spotOf(seat) {
+    const signal = this.state && this.state.signals[seat];
+    return signal && signal.position != null ? signal.position : null;
   }
 
   meaning(seat, token) {
     const language = this.game.seats[seat].language;
     if (!language || token == null) return null;
-    return language.tokens[token] || null;
+    return wordsAt(language, this.spotOf(seat)).tokens[token] || null;
+  }
+
+  speakers(current) {
+    const viewer = this.game.viewer;
+    const seats = viewer != null && current.seats.includes(2) ? [viewer, ...current.seats] : current.seats;
+    return seats.map((s) => {
+      let tag = this.game.seats[s].role;
+      if (viewer != null) tag = s === viewer ? 'vos' : s % 2 === viewer % 2 ? 'compañero' : 'rival';
+      return { seat: s, tag, spot: this.spotOf(s) };
+    });
   }
 
   renderRows(flash) {
@@ -204,11 +249,32 @@ export class SignalsPanel {
           .join('')}</div>`
       : '';
     const lang = current.language;
+    const parts = lang.positions && lang.positions.length ? lang.positions : null;
+    const speakers = parts ? this.speakers(current) : [];
+    const mine = speakers.length && speakers[0].spot != null ? speakers[0].spot : null;
+    let spot = null;
+    if (parts) spot = this.position === 'todas' ? null : this.position != null ? this.position : mine;
+    const words = spot != null && parts[spot] ? parts[spot] : lang;
     let meta = '';
-    if (lang.source === 'archivo') meta = `Nadie le enseñó qué significa cada gesto: lo descubrimos mirando ${lang.hands.toLocaleString('es-AR')} señas que hizo al empezar el partido, 0 a 0. Con el marcador avanzado algunas cambian de sentido`;
+    const count = words.hands.toLocaleString('es-AR');
+    if (words !== lang && lang.source === 'archivo') meta = `Nadie le enseñó qué significa cada gesto: lo descubrimos mirando ${count} manos en las que hizo la seña de ${words.name}, al empezar el partido, 0 a 0`;
+    else if (words !== lang) meta = `Lo que significa cada gesto cuando lo hace el ${words.name}, mirando ${count} manos que empezaron 0 a 0`;
+    else if (parts) meta = 'Promedio de los cuatro lugares de la ronda: sirve de resumen, pero mezcla significados distintos';
+    else if (lang.source === 'archivo') meta = `Nadie le enseñó qué significa cada gesto: lo descubrimos mirando ${lang.hands.toLocaleString('es-AR')} señas que hizo al empezar el partido, 0 a 0. Con el marcador avanzado algunas cambian de sentido`;
     else if (lang.source === 'calculado') meta = `Lo que significa cada gesto, mirando ${lang.hands.toLocaleString('es-AR')} señas que hizo al empezar el partido, 0 a 0`;
     else meta = 'Este jugador no usa señas: siempre hace el mismo gesto';
-    const items = lang.tokens.map((t) => {
+    const places = parts
+      ? `<div class="dic-pos" role="group" aria-label="Lugar en la ronda de señas">${parts
+          .map((part, i) => {
+            const here = speakers.filter((who) => who.spot === i).map((who) => who.tag);
+            const tags = [...new Set(here)].join(' y ');
+            const title = tags ? `${capital(part.name)}: en esta mano es ${tags === 'vos' ? 'tu lugar' : tags}` : capital(part.name);
+            return `<button type="button" data-pos="${i}" aria-pressed="${spot === i}" class="${here.includes('vos') ? 'tuyo' : here.length ? 'ocupado' : ''}" title="${esc(title)}"><span>${esc(capital(part.name))}</span><small>${esc(tags || '·')}</small></button>`;
+          })
+          .join('')}</div>
+        <p class="dic-porque">La ronda de señas va en orden: mano, segundo, tercero y pie. Cada lugar tiene su propio idioma, y el tercero y el pie hacen su seña después de ver la de su compañero. ${esc(contrast(lang))}</p>`
+      : '';
+    const items = words.tokens.map((t) => {
       const unused = t.frequency === 0;
       const dim = t.confidence == null;
       const bar = t.confidence != null ? Math.round(t.confidence * 100) : 0;
@@ -222,8 +288,12 @@ export class SignalsPanel {
         ${profile}
       </li>`;
     });
+    let swap = '';
+    if (parts && spot != null) swap = ' <button type="button" class="dic-todas" data-pos="todas">Ver el promedio de los cuatro lugares</button>';
+    else if (parts && mine != null) swap = ` <button type="button" class="dic-todas" data-pos="${mine}">Volver a ${speakers[0].tag === 'vos' ? 'tu lugar' : 'esta mano'}</button>`;
     box.innerHTML = `<div class="dic-head"><h3>${esc(title)}</h3>${tabs}</div>
-      <div class="dic-meta">${esc(meta)}</div>
+      ${places}
+      <div class="dic-meta">${esc(meta)}.${swap}</div>
       <ul class="dic-lista">${items.join('')}</ul>`;
   }
 

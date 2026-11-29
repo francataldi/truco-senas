@@ -55,6 +55,9 @@ CONCEPTS = (
 )
 UNCLEAR = "sin significado claro"
 UNUSED = "no la usa"
+RARE = "casi no la usa"
+MIN_FREQ = 0.01
+MIN_CONTRAST = 0.4
 MIN_P = 0.35
 MIN_LIFT = 1.25
 MIN_SCORE = 0.1
@@ -107,11 +110,21 @@ class Dictionary:
     entropy_bits: float | None
     tokens: list[TokenMeaning]
     path: str | None = None
+    position: int | None = None
+    name: str | None = None
+    positions: list[Dictionary] = field(default_factory=list)
+    contrast: dict | None = None
 
-    def label(self, token: int | None) -> str | None:
-        if token is None or not 0 <= token < len(self.tokens):
+    def at(self, position: int | None) -> Dictionary:
+        if position is None or not 0 <= position < len(self.positions):
+            return self
+        return self.positions[position]
+
+    def label(self, token: int | None, position: int | None = None) -> str | None:
+        tokens = self.at(position).tokens
+        if token is None or not 0 <= token < len(tokens):
             return None
-        return self.tokens[token].label
+        return tokens[token].label
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -143,6 +156,9 @@ def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = 
         if freq[t] <= 0 or t >= cond.shape[0]:
             tokens.append(TokenMeaning(t, name, UNUSED, None, 0.0))
             continue
+        if freq[t] < MIN_FREQ:
+            tokens.append(TokenMeaning(t, name, RARE, None, round(float(freq[t]), 4)))
+            continue
         scored = []
         for label, kind, keys in CONCEPTS:
             p = min(1.0, _concept_probability(kind, keys, cond[t], top_given[t]))
@@ -173,6 +189,7 @@ def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = 
                 features,
             )
         )
+    positions = position_dictionaries(summary, source, vocab)
     return Dictionary(
         source=source,
         hands=int(summary.get("señas_observadas", 0)),
@@ -180,7 +197,48 @@ def from_summary(summary: dict, source: str, vocab: int = 8, path: str | None = 
         entropy_bits=summary.get("entropia_señas_bits"),
         tokens=tokens,
         path=path,
+        positions=positions,
+        contrast=strongest_contrast(positions),
     )
+
+
+def strongest_contrast(positions: list[Dictionary]) -> dict | None:
+    best = None
+    for t in range(len(positions[0].tokens) if positions else 0):
+        for i, a in enumerate(positions):
+            for b in positions[i + 1 :]:
+                x, y = a.tokens[t], b.tokens[t]
+                if x.confidence is None or y.confidence is None or x.label == y.label:
+                    continue
+                score = min(x.confidence, y.confidence)
+                if best is None or score > best[0]:
+                    best = (score, t, (a, x), (b, y))
+    if best is None or best[0] < MIN_CONTRAST:
+        return None
+    _, t, *sides = best
+    return {
+        "token": t,
+        "gesture": gesture(t)[0],
+        "sides": [{"position": d.position, "name": d.name, "label": m.label, "p": m.confidence} for d, m in sides],
+    }
+
+
+def position_dictionaries(summary: dict, source: str, vocab: int) -> list[Dictionary]:
+    rows = (summary.get("por_posicion") or {}).get("posiciones") or []
+    if not rows or not all(row.get("diccionario") and row.get("p_rasgo_dada_seña") for row in rows):
+        return []
+    out = []
+    try:
+        for p, row in enumerate(sorted(rows, key=lambda r: int(r.get("posicion", 0)))):
+            if int(row.get("posicion", p)) != p:
+                return []
+            part = from_summary({k: v for k, v in row.items() if k != "por_posicion"}, source, vocab)
+            part.position = p
+            part.name = str(row.get("nombre", p))
+            out.append(part)
+    except (ValueError, KeyError, TypeError, IndexError):
+        return []
+    return out
 
 
 def mute_dictionary(vocab: int = 8, token: int = 0) -> Dictionary:

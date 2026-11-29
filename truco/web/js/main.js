@@ -3,7 +3,7 @@ import { cardSVG, installSprite } from './cards.js';
 import { Controls, SPEEDS } from './controls.js';
 import { $, $$, esc, sleep, storage, store, toast } from './dom.js';
 import { GESTURES } from './faces.js';
-import { Log, MindPanel, SignalsPanel } from './panels.js';
+import { Log, MindPanel, SignalsPanel, wordsAt } from './panels.js';
 import { Scoreboard } from './score.js';
 import { Table } from './table.js';
 
@@ -423,7 +423,7 @@ async function resync(gen) {
 function bubbleForSignal(event) {
   if (event.token == null) return ['hace una seña…', 'sena oculta'];
   const language = seatOf(event.seat).language;
-  const entry = language && language.tokens[event.token];
+  const entry = language && wordsAt(language, event.position).tokens[event.token];
   const gesture = capital(GESTURES[event.token] || `seña ${event.token}`);
   const meaning = entry && entry.confidence != null && language.source !== 'mudo' ? ` · ${entry.label}` : '';
   return [`${gesture}${meaning}`, 'sena'];
@@ -563,6 +563,16 @@ async function matchEnd(event, gen) {
   else table.hideOverlay();
 }
 
+function signalHint(state, partner) {
+  if (partner.mute) return 'Tu compañero no usa señas: cualquier gesto da igual.';
+  const spot = state.signals[app.game.viewer].position;
+  const words = wordsAt(partner.language, spot);
+  if (words && words.name && words !== partner.language) {
+    return `Sos el ${words.name}: así lee tu compañero cada gesto en ese lugar.`;
+  }
+  return 'Cada gesto muestra lo que suele anunciar para tu compañero: es una pista, no una garantía.';
+}
+
 async function beginHumanTurn(state, gen) {
   app.humanTurn = true;
   const turn = ++app.turnId;
@@ -570,7 +580,7 @@ async function beginHumanTurn(state, gen) {
   table.setLocked(false);
   const partner = seatOf(2);
   if (state.phase === 'signals') {
-    controls.status('Tu seña', partner.mute ? 'Tu compañero no usa señas: cualquier gesto da igual.' : 'Cada gesto muestra lo que suele anunciar para tu compañero: es una pista, no una garantía.');
+    controls.status('Tu seña', signalHint(state, partner));
     controls.picker(state, null, partner.mute);
     try {
       const { advice } = await api.advice(app.game.id);
