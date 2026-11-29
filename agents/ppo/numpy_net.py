@@ -98,7 +98,7 @@ def load_numpy_policy(path: str | Path) -> tuple[NumpyNet, Rules, dict]:
     with np.load(path, allow_pickle=False) as data:
         meta = json.loads(str(data["__meta__"]))
         weights = {k: data[k] for k in data.files if k != "__meta__"}
-    rules = Rules(**meta["rules"])
+    rules = Rules.from_dict(meta["rules"])
     net = NumpyNet(weights, NumpyNetConfig(int(meta["net"]["hidden"]), int(meta["net"]["depth"])))
     return net, rules, meta.get("extra", {})
 

@@ -71,12 +71,12 @@ def save_checkpoint(path, net: TrucoNet, rules: Rules, extra: dict | None = None
 
 def read_checkpoint_rules(path) -> Rules:
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    return Rules(**payload["rules"])
+    return Rules.from_dict(payload["rules"])
 
 
 def load_checkpoint(path, device: str = "cpu") -> tuple[TrucoNet, Rules, dict]:
     payload = torch.load(path, map_location=device, weights_only=True)
-    rules = Rules(**payload["rules"])
+    rules = Rules.from_dict(payload["rules"])
     net = build_net(rules, NetConfig(**payload["net"]))
     net.load_state_dict(payload["model"])
     net.to(device)

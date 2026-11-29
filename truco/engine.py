@@ -218,6 +218,22 @@ class TrucoHand:
 
     def _signal(self, seat: int, token: int) -> None:
         self.signals_sent[seat] = token
+        if self.rules.simultaneous_signals:
+            self.signal_view[seat][seat] = token
+        else:
+            self._reveal_signal(seat, token)
+        self.signals_count += 1
+        if self.signals_count >= self.n:
+            if self.rules.simultaneous_signals:
+                for i in range(self.n):
+                    s = (self.mano + i) % self.n
+                    self._reveal_signal(s, self.signals_sent[s])
+            self.signal_phase = False
+            self.turn = self.mano
+        else:
+            self.turn = (seat + 1) % self.n
+
+    def _reveal_signal(self, seat: int, token: int) -> None:
         team = self.team(seat)
         for observer in range(self.n):
             if observer == seat:
@@ -232,12 +248,6 @@ class TrucoHand:
                     self.signal_view[observer][seat] = self._noise_token(team)
                 else:
                     self.signal_view[observer][seat] = token
-        self.signals_count += 1
-        if self.signals_count >= self.n:
-            self.signal_phase = False
-            self.turn = self.mano
-        else:
-            self.turn = (seat + 1) % self.n
 
     def _play(self, seat: int, slot: int) -> None:
         card = self.hands[seat][slot]

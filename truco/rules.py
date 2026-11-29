@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 
 
 @dataclass(frozen=True)
@@ -12,6 +12,7 @@ class Rules:
     signal_vocab: int = 8
     spy_prob: float = 0.2
     envido: bool = True
+    simultaneous_signals: bool = False
 
     def __post_init__(self) -> None:
         if self.num_players not in (2, 4):
@@ -32,6 +33,11 @@ class Rules:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Rules:
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 HEADS_UP = Rules(num_players=2, target=30, flor=False, signals=False)

@@ -85,7 +85,12 @@ def reference_encode(hand, seat):
 
 def test_fast_encoding_matches_reference():
     rng = random.Random(0)
-    for rules in (Rules(num_players=4, signals=True), Rules(num_players=2, signals=False), Rules(num_players=4, flor=True, signals=True)):
+    for rules in (
+        Rules(num_players=4, signals=True),
+        Rules(num_players=2, signals=False),
+        Rules(num_players=4, flor=True, signals=True),
+        Rules(num_players=4, signals=True, spy_prob=0.5, simultaneous_signals=True),
+    ):
         assert obs_size(rules) == reference_encode(TrucoHand(rules), 0).shape[0]
         for _ in range(60):
             hand = TrucoHand(rules, rng=random.Random(rng.random()), scores=(rng.randrange(30), rng.randrange(30)), mano=rng.randrange(rules.num_players))
@@ -106,7 +111,11 @@ def test_encode_into_buffer():
 
 def test_observation_does_not_leak_hidden_information():
     rng = random.Random(0)
-    for rules in (Rules(num_players=4, signals=True, spy_prob=0.2), Rules(num_players=2, signals=False)):
+    for rules in (
+        Rules(num_players=4, signals=True, spy_prob=0.2),
+        Rules(num_players=2, signals=False),
+        Rules(num_players=4, signals=True, spy_prob=0.2, simultaneous_signals=True),
+    ):
         for _ in range(150):
             hand = TrucoHand(rules, rng=random.Random(rng.random()), scores=(rng.randrange(30), rng.randrange(30)), mano=rng.randrange(rules.num_players))
             while not hand.done:
@@ -124,3 +133,23 @@ def test_observation_does_not_leak_hidden_information():
                 assert np.array_equal(encode(hand, seat), encode(other, seat))
                 hand.step(rng.choice(hand.legal_actions()))
 
+
+
+def test_simultaneous_signals_hide_every_signal_until_the_round_ends():
+    rules = Rules(num_players=4, signals=True, spy_prob=1.0, simultaneous_signals=True)
+    rng = random.Random(3)
+    for _ in range(40):
+        seed = rng.random()
+        mano = rng.randrange(4)
+        a = TrucoHand(rules, rng=random.Random(seed), mano=mano)
+        b = TrucoHand(rules, rng=random.Random(seed), mano=mano)
+        while a.signal_phase:
+            seat = a.current_player
+            assert all(a.signal_view[seat][s] is None for s in range(4) if s != seat)
+            assert np.array_equal(encode(a, seat), encode(b, seat))
+            a.step(A.signal_action(rng.randrange(8)))
+            b.step(A.signal_action(rng.randrange(8)))
+            assert a.signal_view[seat][seat] == a.signals_sent[seat]
+        for seat in range(4):
+            assert a.signal_view[seat][(seat + 2) % 4] == a.signals_sent[(seat + 2) % 4]
+            assert a.signal_view[seat][(seat + 1) % 4] == a.signals_sent[(seat + 1) % 4]

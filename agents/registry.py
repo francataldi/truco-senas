@@ -57,7 +57,7 @@ def spec_rules(spec: str) -> Rules | None:
         import numpy as np
 
         with np.load(path, allow_pickle=False) as data:
-            return Rules(**json.loads(str(data["meta"]))["rules"])
+            return Rules.from_dict(json.loads(str(data["meta"]))["rules"])
     if kind in _BASE_LABELS:
         return None
     raise ValueError(f"agente desconocido: {spec}")

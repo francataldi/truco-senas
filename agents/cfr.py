@@ -599,7 +599,7 @@ class Policy:
     def load(cls, path: str | Path) -> Policy:
         with np.load(path, allow_pickle=False) as data:
             meta = json.loads(str(data["meta"]))
-            rules = Rules(**meta.pop("rules"))
+            rules = Rules.from_dict(meta.pop("rules"))
             abstraction = Abstraction.from_dict(meta.pop("abstraction"))
             return cls(data["keys"], data["sizes"], data["probs"], rules, abstraction, meta)
 

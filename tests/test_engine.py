@@ -315,6 +315,28 @@ def test_spy_prob_one_reveals_everything():
     assert all(v == 5 for row in hand.signal_view for v in row)
 
 
+def test_simultaneous_signals_reveal_with_the_same_draw_as_in_order():
+    for seed in range(60):
+        tokens = [random.Random(seed).randrange(8) for _ in range(4)]
+        views = []
+        for simultaneous in (False, True):
+            rules = Rules(num_players=4, signals=True, spy_prob=0.35, simultaneous_signals=simultaneous)
+            hand = TrucoHand(rules, rng=random.Random(seed), mano=seed % 4, scramble_rival_teams=(1,), blind_teams=(0,) if seed % 3 == 0 else ())
+            for token in tokens:
+                hand.step(A.signal_action(token))
+            views.append((hand.signal_view, hand.signals_sent, hand.rng.random(), hand.current_player))
+        assert views[0] == views[1]
+
+
+def test_simultaneous_signals_flag_defaults_off_and_old_dicts_load():
+    assert Rules().simultaneous_signals is False
+    old = {k: v for k, v in Rules(spy_prob=0.5).to_dict().items() if k != "simultaneous_signals"}
+    assert Rules.from_dict(old) == Rules(spy_prob=0.5)
+    new = Rules(simultaneous_signals=True)
+    assert Rules.from_dict(new.to_dict()) == new
+    assert Rules.from_dict({**new.to_dict(), "clave_futura": 1}) == new
+
+
 def test_scrambled_partner_signal():
     rules = Rules(num_players=4, signals=True, spy_prob=0.0, signal_vocab=8)
     hits = 0

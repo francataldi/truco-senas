@@ -205,3 +205,15 @@ def test_signal_summary_by_position():
     assert third["mi_carta_mas_alta_bits"] < classic["posiciones"][2]["mi_carta_mas_alta_bits"]
     assert echo["mi_envido_bits"] >= 0.0 and len(echo["tramos_envido"]) == 4
 
+
+
+def test_old_checkpoint_without_simultaneous_flag_loads(tmp_path):
+    rules = Rules()
+    net = build_net(rules, NetConfig(hidden=16, depth=1))
+    path = tmp_path / "viejo.pt"
+    save_checkpoint(path, net, rules)
+    payload = torch.load(path, weights_only=True)
+    del payload["rules"]["simultaneous_signals"]
+    torch.save(payload, path)
+    _, loaded, _ = load_checkpoint(path)
+    assert loaded == rules and loaded.simultaneous_signals is False
