@@ -29,13 +29,20 @@ def main() -> None:
     parser.add_argument("--target", type=int, default=30)
     parser.add_argument("--spy", type=float, default=0.2)
     parser.add_argument("--no-signals", action="store_true")
+    parser.add_argument("--simultaneas", action="store_true")
     parser.add_argument("--simple", action="store_true")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--ruido", default=None)
     parser.add_argument("--json", default=None)
     args = parser.parse_args()
-    rules = Rules(num_players=args.players, target=args.target, signals=not args.no_signals and args.players == 4, spy_prob=args.spy)
+    rules = Rules(
+        num_players=args.players,
+        target=args.target,
+        signals=not args.no_signals and args.players == 4,
+        spy_prob=args.spy,
+        simultaneous_signals=args.simultaneas,
+    )
     noise = json.loads(args.ruido) if args.ruido else None
     result = compare(rules, args.a, args.b, args.matches, seed=args.seed, duplicate=not args.simple, workers=args.workers, noise=noise)
     a, b = result["equipo_a"], result["equipo_b"]

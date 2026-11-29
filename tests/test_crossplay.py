@@ -187,3 +187,25 @@ def test_resume_keeps_hands_and_drops_unsaved_rows(tmp_path):
     cfg.iterations = 2
     train(cfg)
     assert [json.loads(line)["iteration"] for line in evals.read_text(encoding="utf-8").splitlines()] == [2]
+
+
+def test_train_seeds_can_change_spying_and_make_signals_simultaneous():
+    module = _script("train_seeds")
+    args = module.parser().parse_args(["--seeds", "1", "--spy", "0.35", "--simultaneas", "--out", "runs_x/espias_0.35/seed_{seed}"])
+    cfg = module.configure(args, 1)
+    rules = Rules(**cfg.rules)
+    assert rules.spy_prob == 0.35 and rules.simultaneous_signals
+    assert cfg.out_dir == "runs_x/espias_0.35/seed_1" and cfg.seed == 1
+    plain = module.configure(module.parser().parse_args(["--seeds", "2"]), 2)
+    assert Rules(**plain.rules) == Rules(spy_prob=0.2)
+    assert plain.out_dir == "runs/semillas/seed_2"
+
+
+def test_evaluate_and_comparar_accept_simultaneous_signals(tmp_path):
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    for name in ("evaluate", "comparar"):
+        out = tmp_path / f"{name}.json"
+        cmd = [sys.executable, str(ROOT / "scripts" / f"{name}.py"), "--a", "heuristic", "--matches", "2", "--simultaneas", "--json", str(out)]
+        done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env, cwd=ROOT, timeout=300)
+        assert done.returncode == 0, done.stderr
+        assert json.loads(out.read_text(encoding="utf-8"))["rules"]["simultaneous_signals"] is True

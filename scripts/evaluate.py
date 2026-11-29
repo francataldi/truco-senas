@@ -20,6 +20,7 @@ def main() -> None:
     parser.add_argument("--target", type=int, default=30)
     parser.add_argument("--spy", type=float, default=0.2)
     parser.add_argument("--no-signals", action="store_true")
+    parser.add_argument("--simultaneas", action="store_true")
     parser.add_argument("--scramble-a", action="store_true")
     parser.add_argument("--scramble-b", action="store_true")
     parser.add_argument("--seed", type=int, default=0)
@@ -31,6 +32,7 @@ def main() -> None:
         target=args.target,
         signals=not args.no_signals and args.players == 4,
         spy_prob=args.spy,
+        simultaneous_signals=args.simultaneas,
     )
     a = make_agent(args.a, seed=args.seed)
     b = make_agent(args.b, seed=args.seed + 1)
