@@ -1,0 +1,35 @@
+rules:
+  num_players: 4
+  target: 30
+  flor: false
+  signals: true
+  signal_vocab: 8
+  spy_prob: 0.2
+net:
+  hidden: 512
+  depth: 3
+iterations: 2000
+workers: 5
+hands_per_worker: 1024
+parallel_hands: 128
+minibatch: 8192
+epochs: 4
+lr: 0.0001
+lr_final: 0.00002
+entropy_coef: 0.01
+signal_entropy_coef: 0.003
+signal_coef: 0.05
+aux_coef: 0.1
+opponent_prob: 0.2
+snapshot_every: 25
+pool_size: 20
+eval_every: 100
+eval_matches: 200
+save_every: 250
+reward_mode: partido
+equity_table: configs/probabilidad_ganar_parejas.json
+equity_scale: 27.0
+init_from: runs_largo/parejas_senas/last.pt
+out_dir: runs_experimentos/partido/parejas_partido
+device: auto
+amp: true

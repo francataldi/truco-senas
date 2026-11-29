@@ -101,3 +101,21 @@ def test_init_from_loads_the_weights_and_resume_wins(tmp_path):
     train(cfg)
     resumed = load_checkpoint(Path(cfg.out_dir) / "last.pt")[0].state_dict()
     assert all(torch.equal(resumed[k], v) for k, v in first.state_dict().items())
+
+
+PAIRS = [
+    ("ppo_principal_partido", "ppo_principal_puntos_control", "ppo_principal_largo"),
+    ("ppo_duelo_partido", "ppo_duelo_puntos_control", "ppo_duelo"),
+]
+
+
+@pytest.mark.parametrize("pair", PAIRS)
+def test_experiment_configs_only_change_the_reward(pair):
+    match, control, original = (TrainConfig.from_yaml(ROOT / "configs" / f"{name}.yaml") for name in pair)
+    assert match.reward_mode == "partido" and control.reward_mode == "puntos"
+    assert match.init_from == control.init_from == original.out_dir + "/last.pt"
+    assert match.rules == control.rules == original.rules and match.net == control.net == original.net
+    reward_settings(match, PAREJAS if match.rules["num_players"] == 4 else HEADS_UP)
+    same = {k: v for k, v in vars(match).items() if k not in ("reward_mode", "equity_table", "out_dir")}
+    assert same == {k: v for k, v in vars(control).items() if k not in ("reward_mode", "equity_table", "out_dir")}
+    assert match.out_dir != control.out_dir and match.out_dir.startswith("runs_experimentos/")
