@@ -83,7 +83,7 @@ Todo sale de las corridas largas (`runs_largo/`, generadas por `entrenar_todo.ba
 | PPO 1 contra 1 contra MCCFR | 54,0% (51,8 a 56,2), +0,044 por mano (0,028 a 0,060): envido +0,03, cartas +0,07, truco no querido −0,02, mazo −0,04; rechaza el 48,4% de los trucos, el MCCFR el 39,5% | `runs_largo/comparaciones/duelo_vs_teoria_de_juegos.json` |
 | Liga Bradley-Terry de 9 jugadores, 400 partidos por cruce | IA largas +157 a +177 Elo, cortas +139 a +154, heurístico mudo −84 (−101 a −67), azar −323 (−350 a −302) | `runs_largo/liga/liga.json` |
 | Liga 1 contra 1 | PPO +188 (161 a 218), MCCFR +152 (124 a 180), azar −338 | `runs_largo/liga_mano_a_mano/liga.json` |
-| Cross-play entre 5 semillas de 800 iteraciones (*corta*) | self-play 70% contra el heurístico, cross-play 57%, señas mezcladas 60%; acuerdo de diccionarios 18% (azar 20%), 55% con la mejor permutación | `crossplay.py` sobre `runs/` |
+| Cross-play entre 5 semillas de 800 iteraciones (*corta*) | self-play 70% (Wilson 68 a 72) contra el heurístico, cross-play 57% (55 a 59), señas mezcladas 60% (58 a 63); acuerdo de diccionarios 18% (azar 20%), 55% con la mejor permutación | `crossplay.py` sobre `runs/`; los intervalos son los de `docs/img/crossplay_crossplay.png` |
 | Controles sin bonus, sin auxiliar y sin ninguno (*corta*) | acierto 37 · 27 · 37% (principal corta 41%); escuchar 14 · 14 · 13 pts (principal corta 16) | `entrenar_controles.bat` |
 | Diccionario de la principal corta (*corta*) | boca a la derecha anunciaba un ancho el 70% de las veces | `runs/parejas_senas/senas/diccionario.json` |
 
