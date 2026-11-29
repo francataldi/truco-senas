@@ -1,5 +1,7 @@
 <div align="center">
 
+<sub>[English version](README.en.md)</sub>
+
 # 🃏 Truco con señas
 
 **Unas inteligencias artificiales aprendieron solas a jugar al truco en pareja. Nadie les dijo qué significa cada seña, y se inventaron su propio idioma.**
@@ -22,11 +24,10 @@
 ## En 30 segundos
 
 - Cuatro jugadores artificiales jugaron **61 millones de manos** de truco entre ellos. Al principio tiraban cualquier cosa; al final le ganan **3 de cada 4 partidos** a un jugador programado con las reglas de alguien que sabe jugar.
-- Antes de cada mano podían hacerle a su compañero uno de **8 gestos sin significado**. Terminaron usándolos como las señas del truco: "boca a la izquierda" pasó a querer decir "tengo un ancho o un siete bravo", y es cierto **el 100% de las veces**.
-- Las señas son **una conversación**: se hacen en orden, y el mismo gesto quiere decir otra cosa según quién lo hace. La "boca a la izquierda" del último en hablar quiere decir "tengo un tres" (97%), no "tengo un ancho o un siete bravo".
+- Antes de cada mano podían hacerle a su compañero uno de **8 gestos sin significado**, y se inventaron **un idioma que es una conversación**: el mismo gesto cambia de sentido según quién lo hace. "Boca a la izquierda" quiere decir "tengo un ancho o un siete bravo" en los tres primeros, y es cierto **el 100% de las veces**; en el último, "tengo un tres" (97%).
 - Cuando los rivales podían espiar, **dos de los cuatro se callaron y el último aprendió a hablar en clave**: su gesto solo se entiende si se vio antes el de su compañero.
 - Al jugador clásico le ganan sobre todo **apretándolo**: cantan seguido, a veces mintiendo, y el clásico se achica. Mano a mano, otra red neuronal le gana **83 de cada 100 partidos**.
-- Entrenarlas **cuatro veces más casi no cambió nada**: la versión larga le gana a la corta el 51% de las veces, un empate. La demo se juega en el navegador, en pareja o mano a mano.
+- Entrenarlas **cuatro veces más casi no cambió nada**: la versión larga le gana a la corta el 51% de las veces, un empate.
 - **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. El experimento para enseñarle a cerrar partidos está preparado, pero todavía no se corrió.
 
 ## Si nunca oíste hablar de inteligencia artificial
@@ -42,7 +43,7 @@ flowchart LR
     C --> A
 ```
 
-Eso se repitió 12.000 veces, unos 61 millones de manos, en unas cinco horas de cálculo. Se llama **aprendizaje por refuerzo**: nadie le muestra ejemplos de cómo se juega, solo le dice cuántos puntos sacó.
+Eso se repitió 12.000 veces, unos 61 millones de manos, en unas cinco horas de cálculo. Se llama **aprendizaje por refuerzo**: nadie le muestra ejemplos de cómo se juega, solo le dice cuántos puntos sacó en cada mano. Ojo con ese detalle: el premio son los puntos de la mano, no ganar el partido, y en la [conclusión 7](#7-juegan-a-sacar-puntos-no-a-ganar-el-partido) se ve qué consecuencias tiene.
 
 Las palabras técnicas que aparecen abajo están explicadas en el [glosario](#glosario-de-machine-learning-en-castellano).
 
@@ -65,7 +66,7 @@ Las preguntas eran cuatro:
 3. ¿Qué pasa con ese idioma cuando los rivales espían?
 4. ¿El idioma sale del juego, o de las ayuditas que les dimos al entrenarlas?
 
-Todo lo que sigue sale de la **corrida larga**: la IA con señas entrenada 12.000 vueltas. Donde un experimento solo se hizo con la **corrida corta** (3.000 vueltas, la que usaba antes la demo), se aclara.
+Todo lo que sigue sale de la **corrida larga**, la IA con señas entrenada 12.000 vueltas, que es la que juega en la demo. Donde un experimento solo se hizo con la **corrida corta** (3.000 vueltas), se aclara.
 
 ## Qué descubrimos
 
@@ -82,24 +83,24 @@ flowchart LR
 
 <p align="center"><img src="docs/img/posiciones_parejas_senas.png" alt="Tabla de colores de la IA con señas: para cada uno de los 8 gestos y cada lugar de la ronda (mano, segundo, tercero y pie), qué anuncia el gesto, qué tan seguido es cierto y qué tan seguido se usa" width="900"></p>
 
-Mirando 20.000 manos al empezar el partido (80.000 señas), cada lugar de la ronda usa sus propios gestos, y **el mismo gesto quiere decir otra cosa según quién lo hace**. Entre paréntesis, qué tan seguido es cierto:
+Mirando 20.000 manos al empezar el partido (80.000 señas), cada lugar de la ronda usa sus propios gestos, y **el mismo gesto quiere decir otra cosa según quién lo hace**. Entre paréntesis, qué tan seguido es cierto; una raya, que ese lugar no usa el gesto:
 
 | Gesto | 1º mano | 2º segundo | 3º tercero | 4º pie |
 |---|---|---|---|---|
 | Boca a la izquierda | **ancho o siete bravo** (100%) | **ancho o siete bravo** (100%) | **ancho o siete bravo** (100%) | **su mejor carta es un tres** (97%) |
-| Cejas | no la usa | no la usa | su mejor carta es un tres (50%) | **27 o más de envido** (99%) |
-| Beso | un siete bravo (56%) | **30 o más de envido** (97%) | no la usa | no la usa |
-| Guiño | ni ancho ni siete bravo (88%) | ni ancho ni siete bravo (92%) | no la usa | no la usa |
-| Ojos cerrados | no la usa | ni ancho ni siete bravo (93%) | no la usa | a lo sumo un dos (90%) |
-| Boca a la derecha | no la usa | no la usa | a lo sumo un dos (89%) | no la usa |
-| Labio mordido | no la usa | no la usa | no la usa | ancho o siete bravo (63%) |
-| Lengua afuera | no la usa | ancho o siete bravo (53%) | no la usa | no la usa |
+| Cejas | — | — | su mejor carta es un tres (50%) | **27 o más de envido** (99%) |
+| Beso | un siete bravo (56%) | **30 o más de envido** (97%) | — | — |
+| Guiño | ni ancho ni siete bravo (88%) | ni ancho ni siete bravo (92%) | — | — |
+| Ojos cerrados | — | ni ancho ni siete bravo (93%) | — | a lo sumo un dos (90%) |
+| Boca a la derecha | — | — | a lo sumo un dos (89%) | — |
+| Labio mordido | — | — | — | ancho o siete bravo (63%) |
+| Lengua afuera | — | ancho o siete bravo (53%) | — | — |
 
 Para comparar, sin mirar ninguna seña: el 28% de las manos tiene un ancho o un siete bravo, en el 22% la mejor carta es un tres, en la mitad (50%) es un dos o algo peor, y el 25% tiene 27 o más de envido. Cada lugar tiene además un gesto para "no tengo nada" que usa la mayoría de las veces: el mano, guiño (77% de sus señas); el segundo, ojos cerrados (59%); el tercero, boca a la derecha (48%).
 
-**El que habla después escucha primero.** Si el mano ya avisó con boca a la izquierda que tiene un ancho o un siete bravo, el tercero casi siempre contesta boca a la derecha (92%), que en ese caso ya no anuncia nada sobre sus cartas, y usa las cejas solo para avisar 30 o más de envido (94%). Si el mano no avisó nada, la boca a la derecha del tercero quiere decir "a lo sumo un dos" (100%) y las cejas, "un tres" (la mitad de las veces). Por eso la seña del tercero le dice más a su compañero, que sabe qué seña hizo él mismo, que a un rival que la pesca suelta (0,79 bits contra 0,66; los bits se explican abajo).
+**¿Cuánto ayuda una seña?** Supongamos que tenés que adivinar cuál es la mejor carta de tu compañero, entre 7 tipos (un ancho, un siete bravo, un tres, un dos, y así). Sin ver ninguna seña, lo mejor que podés hacer es decir siempre "un tres", y acertás el **22%** de las veces. Mirando la seña y sabiendo quién la hizo, acertás el **38%** en promedio: el 36% con la del mano, el 31% con la del segundo y el 43% con la del tercero o la del pie, que son los que hablan más claro. Los especialistas lo miden en *bits*: acá, 0,57 bits por seña (el glosario explica qué son). Si se juntan las cuatro posiciones como si fueran un solo diccionario, da 0,43 bits y 34% de acierto: se pierde información, porque se mezclan significados distintos.
 
-**¿Cuánto ayuda una seña?** Supongamos que tenés que adivinar cuál es la mejor carta de tu compañero, entre 7 tipos (un ancho, un siete bravo, un tres, un dos, y así). Sin ver ninguna seña, lo mejor que podés hacer es decir siempre "un tres", y acertás el **22%** de las veces. Mirando la seña y sabiendo quién la hizo, acertás el **38%** en promedio: el 36% con la del mano, el 31% con la del segundo y el 43% con la del tercero o la del pie, que son los que hablan más claro. Los especialistas lo miden en *bits* (acá, 0,57 bits por seña; el glosario explica qué son). Si se juntan las cuatro posiciones como si fueran un solo diccionario, da 0,43 bits y 34% de acierto: se pierde información, porque se mezclan significados distintos.
+**El que habla después escucha primero.** Si el mano ya avisó con boca a la izquierda que tiene un ancho o un siete bravo, el tercero casi siempre contesta boca a la derecha (92%), que en ese caso ya no anuncia nada sobre sus cartas, y usa las cejas solo para avisar 30 o más de envido (94%). Si el mano no avisó nada, la boca a la derecha del tercero quiere decir "a lo sumo un dos" (100%) y las cejas, "un tres" (la mitad de las veces). Por eso la seña del tercero le dice más a su compañero, que sabe qué seña hizo él mismo, que a un rival que la pesca suelta: 0,79 bits contra 0,66.
 
 Nadie les enseñó la convención humana y llegaron a algo parecido: hay una seña para las cartas bravas, otra para el tres y otra para el envido alto, como en una mesa de verdad. Avisar que la mano es floja también le sirve al compañero. Lo que no tiene una mesa de verdad es que el significado dependa del lugar en la ronda: eso lo inventaron ellas. **Para leer bien una seña hay que saber quién la hizo.**
 
@@ -111,7 +112,7 @@ Para saber cuánto vale algo, se lo sacamos y medimos cuánto pierde. Los especi
 
 <p align="center"><img src="docs/img/ablaciones.png" alt="Barras con margen de error: cuántos partidos de cada 100 pierde de más la IA con señas y la IA con espías si se le mezclan las señas del compañero, si hace siempre el mismo gesto, si se le mezclan todas las señas, si no espía o si ve las señas rivales cambiadas" width="760"></p>
 
-Sin tocar nada gana el **50,2%**, como tiene que ser. Esto pasa cuando le rompemos algo a la IA con señas (las barras azules; las naranjas son la pareja con espías de la conclusión 4):
+Sin tocar nada gana el **50,2%** (entre 47,1% y 53,3%), como tiene que ser. Esto pasa cuando le rompemos algo a la IA con señas (las barras azules; las naranjas son la pareja con espías de la conclusión 4). Entre paréntesis va el **margen de error**: el valor real está casi seguro adentro, y con más partidos se achicaría.
 
 | Qué le sacamos | Cuántos partidos de cada 100 pierde de más |
 |---|---|
@@ -121,13 +122,13 @@ Sin tocar nada gana el **50,2%**, como tiene que ser. Esto pasa cuando le rompem
 | Espiar: nunca ve las señas de los rivales | 4 (entre 0 y 7) |
 | Creerle a lo espiado: ve las señas rivales, pero cambiadas | **6** (entre 3 y 9) |
 
-Los números entre paréntesis son el **margen de error**: con más partidos se achicaría, pero el valor real está casi seguro adentro. Las señas valen mucho. Espiar suma poco, en el límite de lo que se puede distinguir de cero; lo curioso es que la IA sí le cree a lo que espía, y si se lo cambiamos, pierde.
+Las señas valen mucho. Espiar suma poco, en el límite de lo que se puede distinguir de cero; lo curioso es que la IA sí le cree a lo que espía, y si se lo cambiamos, pierde.
 
 ### 3. Cada pareja inventa su propio idioma
 
-<p align="center"><img src="docs/img/crossplay_crossplay.png" alt="Cross-play contra self-play entre 5 semillas de la corrida corta" width="760"></p>
+<p align="center"><img src="docs/img/crossplay_crossplay.png" alt="Puntos con margen de error: cuántos partidos de cada 100 le ganan al jugador clásico las 5 parejas de la corrida corta con su compañero de siempre, con un compañero de otra pareja y con las señas del compañero mezcladas al azar" width="760"></p>
 
-*Este experimento se hizo con la corrida corta y no se repitió con la larga.* Entrenamos 5 parejas por separado, de 800 vueltas cada una, cada una con su propia tirada de azar (su **semilla**). Cada una le gana al jugador clásico el **70%** con su compañero de siempre. Si juntamos compañeros de parejas distintas, baja al **57%**: es como jugar con alguien que hace gestos al azar. Los diccionarios de dos parejas coinciden tan poco como si se hubieran sorteado, pero si se reordenan los gestos para que encajen, coinciden bastante más: inventaron ideas parecidas con palabras distintas. Es lo que pasa con los idiomas: la palabra es arbitraria, lo que importa es que los dos la entiendan igual.
+*Este experimento se hizo con la corrida corta y no se repitió con la larga.* Entrenamos 5 parejas por separado, de 800 vueltas cada una, cada una con su propia tirada de azar (su **semilla**). Con su compañero de siempre, cada una le gana al jugador clásico el **70%** (entre 68% y 72%). Si juntamos compañeros de parejas distintas, baja al **57%** (entre 55% y 59%), parecido a jugar con las señas del compañero mezcladas al azar (60%, entre 58% y 63%). Los diccionarios de dos parejas coinciden el 18% de las veces, cuando al azar darían 20%; pero si se reordenan los gestos para que encajen, coinciden el 55%: inventaron ideas parecidas con palabras distintas. Es lo que pasa con los idiomas: la palabra es arbitraria, lo que importa es que los dos la entiendan igual.
 
 La corrida larga lo confirma por su cuenta: se entrenó de cero y eligió otras palabras. Para las cartas bravas usa boca a la izquierda; la corta usaba boca a la derecha para el ancho.
 
@@ -135,7 +136,7 @@ La corrida larga lo confirma por su cuenta: se entrenó de cero y eligió otras 
 
 <p align="center"><img src="docs/img/posiciones_parejas_espias.png" alt="Tabla de colores de la pareja entrenada con espías: el mano hace siempre el mismo gesto, el segundo alterna dos gestos que no dicen nada, el tercero usa dos gestos que anuncian su mejor carta y el pie usa tres gestos cuyo sentido depende de la seña del segundo" width="900"></p>
 
-Entrenamos otra pareja con rivales que pescan la mitad de los gestos, en vez de uno de cada cinco. Antes este README decía que con espías "se callan"; venía de la versión corta de esta pareja, que casi no decía nada sobre su mejor carta. Con el entrenamiento largo no se calló: cambió la forma de hablar, y **cada lugar de la ronda hizo algo distinto**.
+Entrenamos otra pareja con rivales que pescan la mitad de los gestos, en vez de uno de cada cinco. Una versión anterior de este README decía que con espías "se callan": venía de la corrida corta de esta pareja, que casi no decía nada sobre su mejor carta. Con el entrenamiento largo no se calló: cambió la forma de hablar, y **cada lugar de la ronda hizo algo distinto**.
 
 - **El mano se calla del todo**: hace siempre lengua afuera.
 - **El segundo tira una moneda**: hace boca a la izquierda o ojos cerrados, mitad y mitad, sin que tenga nada que ver con sus cartas ni con su envido.
@@ -152,7 +153,15 @@ Entrenamos otra pareja con rivales que pescan la mitad de los gestos, en vez de 
 
 El mismo gesto, labio mordido, no dice nada o dice "tengo 27 o más de envido" según lo que haya hecho antes el segundo. El segundo lo sabe porque es su propia seña; un rival que pesca solo el gesto del pie, no. Medido en bits, lo que el gesto del pie dice sobre su envido vale 0,28 para su compañero y 0,13 para un rival que lo ve suelto: más de la mitad del mensaje queda escondida. Un rival que pescó las dos señas (le pasa una de cada cuatro veces) entiende lo mismo que el compañero. Funciona como una contraseña, y la moneda del segundo es la clave. Nadie se lo pidió; una explicación probable es que así esconden el envido de los espías.
 
-**¿Les sirve?** Si a esta pareja se le mezclan las señas del compañero, pierde 10 partidos de cada 100 (entre 7 y 13; las barras naranjas de la conclusión 2). Medimos de dónde sale esa pérdida jugando 1.000 partidos duplicados contra una copia sana: pierde 0,16 puntos por mano (entre 0,12 y 0,19), y casi la mitad es del envido, 0,07 puntos por mano (entre 0,04 y 0,11). Con las señas mezcladas sigue cantando envido igual de seguido, pero acepta más (35% de los envidos que le cantan, contra 31%), y de los envidos que se juegan gana el 44%, cuando sin tocar nada gana la mitad. En la IA con señas la misma prueba cuesta más, 0,21 puntos por mano, pero solo una quinta parte es del envido (0,04) y la mayor parte se le va en irse al mazo de más. En la pareja con espías, en cambio, lo que más se pierde sin entenderse es el envido.
+**¿Les sirve?** Si a esta pareja se le mezclan las señas del compañero, pierde 10 partidos de cada 100 (entre 7 y 13; las barras naranjas de la conclusión 2). Para ver de dónde sale esa pérdida jugamos 1.000 partidos duplicados contra una copia sana, y lo comparamos con la misma prueba en la IA con señas:
+
+| Sin entender al compañero, pierde por mano… | Pareja con espías | IA con señas |
+|---|---|---|
+| en total | 0,16 puntos (entre 0,12 y 0,19) | 0,21 puntos (entre 0,19 y 0,24) |
+| por el envido | **0,07** (entre 0,04 y 0,11) | 0,04 (entre 0,02 y 0,06) |
+| por irse al mazo de más | 0,03 | **0,12** |
+
+En la pareja con espías, casi la mitad de lo que se pierde es el envido: con las señas mezcladas sigue cantando envido igual de seguido, pero acepta más (35% de los envidos que le cantan, contra 31%), y de los envidos que se juegan gana el 44%, cuando sin tocar nada gana la mitad. En la IA con señas, en cambio, solo una quinta parte es del envido, y la mayor parte se le va en irse al mazo de más.
 
 Lo raro es que **hacer siempre el mismo gesto no les cuesta nada**: hasta ganan 3 partidos de cada 100 de más (entre 0 y 6). Una explicación probable es que con señas mezcladas el compañero cree mensajes falsos y juega mal, y con un gesto fijo simplemente no se entera de nada, igual que los espías. Por qué entonces no aprendieron a callarse del todo, no lo sabemos.
 
@@ -162,7 +171,7 @@ Juntando las cuatro posiciones como si fueran una sola, la seña dice 0,11 bits 
 
 Al entrenarlas les dimos dos empujones chicos para que hablen y escuchen: un premio por hacer señas que dependan de la mano (el **bonus de información**) y una tarea extra de adivinar las cartas del compañero (la **cabeza auxiliar**). ¿Y si el idioma salió de ahí y no del juego? Para saberlo entrenamos tres parejas más, iguales en todo, sacándoles una ayuda, la otra o las dos. A eso se le dice **control**.
 
-<p align="center"><img src="docs/img/diccionario_parejas_sin_sesgos.png" alt="Diccionario de señas de la pareja de la corrida corta entrenada sin ninguna de las dos ayudas" width="760"></p>
+<p align="center"><img src="docs/img/diccionario_parejas_sin_sesgos.png" alt="Mapa de colores de la pareja de la corrida corta entrenada sin ninguna de las dos ayudas: para cada uno de los 8 gestos, qué tan seguido aparece cada rasgo de la mano (los anchos, los sietes bravos, algún tres, el envido alto) comparado con lo normal; rojo es más seguido y azul, menos" width="760"></p>
 
 *Estos controles son de la corrida corta (3.000 vueltas), así que se comparan con la versión corta de la pareja principal; no se repitieron con el entrenamiento largo.*
 
@@ -186,7 +195,7 @@ La corrida larga repite la corta con cuatro veces más vueltas. Pusimos a cada v
 | Bot de teoría de juegos (5 millones de repartos contra 1 millón) | **51%** (entre 49% y 53%) | +0,03 (entre +0,01 y +0,04) |
 | IA de mano a mano (6.000 vueltas contra 1.500) | **55%** (entre 53% y 57%) | +0,07 (entre +0,05 y +0,08) |
 
-En las tres primeras no se distingue de tirar una moneda: entrenar cuatro o cinco veces más no las hizo ganar más partidos, y a lo sumo sacan un punto más cada 30 a 50 manos. La única que mejora claro es la de mano a mano, que jugó diez veces más manos que su versión corta (31 millones contra 3). En la tabla de posiciones de más abajo pasa lo mismo: las largas quedan un poco arriba de las cortas, pero los márgenes se pisan. Una explicación probable es que con 3.000 vueltas las IA en pareja ya estaban cerca de lo mejor que puede aprender esta receta; no lo probamos. Lo que sí cambió es el idioma, porque la corrida larga se entrenó de cero.
+En las tres primeras no se distingue de tirar una moneda: entrenar cuatro o cinco veces más no las hizo ganar más partidos, y a lo sumo sacan un punto más cada 30 a 50 manos. La única que mejora claro es la de mano a mano, que jugó diez veces más manos que su versión corta (31 millones contra 3). En la [tabla de posiciones](#la-tabla-de-posiciones-las-seis-ia-en-pareja-quedan-muy-parejas) pasa lo mismo: las largas quedan un poco arriba de las cortas, pero los márgenes se pisan. Una explicación probable es que con 3.000 vueltas las IA en pareja ya estaban cerca de lo mejor que puede aprender esta receta; no lo probamos. Lo que sí cambió es el idioma, porque la corrida larga se entrenó de cero.
 
 ### 7. Juegan a sacar puntos, no a ganar el partido
 
@@ -194,9 +203,11 @@ Al entrenar, el premio de cada mano son los puntos que sacó. Nadie le dice a la
 
 <p align="center"><img src="docs/img/probabilidad_de_ganar.png" alt="Mapa de colores de 30 por 30 casilleros: para cada marcador, con los puntos de tu pareja en el eje vertical y los del rival en el horizontal, la probabilidad de ganar el partido, de rojo (casi seguro que perdés) a azul (casi seguro que ganás), con curvas del 10%, 25%, 50%, 75% y 90%" width="640"></p>
 
-**Cómo se lee.** Cada casillero es un marcador: tus puntos para arriba, los del rival para la derecha. El color dice cuántos partidos de cada 100 gana tu pareja desde ahí si las dos juegan como la IA con señas: azul, casi todos; rojo, casi ninguno; blanco, la mitad. Lo estimamos jugando 3.000 manos desde cada uno de los 900 marcadores, y el error típico de cada casillero es de 0,14 puntos porcentuales en promedio (0,9 como mucho). Con el rival en 29, cada punto propio pesa: yendo 25 se gana el 6,8% de los partidos; yendo 27, el 18,6%; yendo 28, el 24,7%. Yendo 10, menos del 0,1%: ese partido ya está perdido de antemano. Para comprobar la tabla jugamos 5.000 partidos enteros desde 27 a 29, y la IA ganó el 18,4% (entre 17,4% y 19,5%).
+**Cómo se lee.** Cada casillero es un marcador: tus puntos para arriba, los del rival para la derecha. El color dice cuántos partidos de cada 100 gana tu pareja desde ahí si las dos juegan como la IA con señas: azul, casi todos; rojo, casi ninguno; blanco, la mitad. Lo estimamos jugando 3.000 manos desde cada uno de los 900 marcadores; el error típico de cada casillero es de 0,14 puntos porcentuales en promedio, y 0,9 como mucho.
 
-**Qué hace la IA en esos finales.** Con el rival en 29, cualquier punto que le des termina el partido: no querer el truco o irse al mazo es perder en el acto, y querer nunca es peor, porque aunque la mano venga mala deja alguna chance. Pusimos a la IA con señas a jugar contra sí misma desde marcadores fijos, 20.000 manos y 5.000 partidos por marcador, y miramos qué contesta la primera vez que le cantan truco:
+Con el rival en 29, cada punto propio pesa: yendo 25 se gana el 6,8% de los partidos; yendo 27, el 18,6%, y yendo 28, el 24,7%. Yendo 10, menos del 0,1%: ese partido ya está perdido de antemano. Para comprobar la tabla jugamos 5.000 partidos enteros desde 27 a 29, y la IA ganó el 18,4% (entre 17,4% y 19,5%).
+
+**Qué hace la IA en esos finales.** Con el rival en 29, cualquier punto que le des termina el partido: no querer el truco o irse al mazo es perder en el acto. Querer nunca es peor, porque aunque la mano venga mala deja alguna chance. Pusimos a la IA con señas a jugar contra sí misma desde marcadores fijos, 20.000 manos y 5.000 partidos por marcador, y miramos qué contesta la primera vez que le cantan truco:
 
 | Marcador de la pareja que mira | Gana el partido | No quiere el truco |
 |---|---|---|
@@ -205,20 +216,24 @@ Al entrenar, el premio de cada mano son los puntos que sacó. Nadie le dice a la
 | Va 27, el rival 29 | 18,4% (entre 17,4% y 19,5%) | **42,9%** (entre 41,8% y 44,0%) |
 | 29 a 29 | la mitad | 0,6% (entre 0,2% y 1,4%) |
 
-Yendo 27 contra 29, la IA rechaza el truco casi tanto como a 0 a 0, y cada rechazo le regala el partido al rival. Yendo 10 contra 29 rechaza parecido, pero ahí no cambia nada. A 29 iguales, en cambio, casi nunca lo rechaza, y el envido sí lo cuida: no lo quiere el 53,8% de las veces a 0 a 0 (entre 53,1% y 54,5%) y el 6,1% yendo 27 a 29 (entre 5,7% y 6,5%). Por qué distingue 29 a 29 y no 27 a 29, no lo sabemos: a 29 iguales casi no se canta truco (845 veces en 25.000 manos), así que son pocas situaciones y distintas de las de siempre. La IA con espías y la sin señas hacen lo mismo: yendo 27 contra 29 rechazan el truco el 41,9% (entre 40,8% y 42,9%) y el 48,2% (entre 47,1% y 49,3%) de las veces.
+Yendo 27 contra 29, la IA rechaza el truco casi tanto como a 0 a 0, y cada rechazo le regala el partido al rival. Yendo 10 contra 29 rechaza parecido, pero ahí no cambia nada. La IA con espías y la sin señas hacen lo mismo: yendo 27 contra 29 rechazan el truco el 41,9% (entre 40,8% y 42,9%) y el 48,2% (entre 47,1% y 49,3%) de las veces.
+
+No es que ignore el marcador del todo. A 29 iguales casi nunca rechaza el truco, y el envido sí lo cuida: no lo quiere el 53,8% de las veces a 0 a 0 (entre 53,1% y 54,5%) y el 6,1% yendo 27 a 29 (entre 5,7% y 6,5%). Por qué distingue 29 a 29 y no 27 a 29, no lo sabemos: a 29 iguales casi no se canta truco (845 veces en 25.000 manos), así que son pocas situaciones y distintas de las de siempre.
 
 Una explicación probable es el premio: en puntos, no querer un truco con una mano mala es buen negocio, porque perdés 1 en vez de arriesgar 2. En el partido, yendo 27 a 29, ese punto es el último.
 
 **El arreglo está preparado y todavía no se corrió.** La idea es cambiar el premio: en vez de los puntos de la mano, la IA cobraría cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, las dos versiones arrancan del mismo modelo largo y entrenan 2.000 vueltas más con la misma semilla: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Si la primera gana más partidos que el control, el mérito es del premio y no de haber entrenado más. Lo mismo está preparado para la IA de mano a mano. Las configuraciones y los comandos ya están en el repo, pero **todavía no hay resultados**. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
 
-### 8. Por qué cada bot le gana al otro
+## Por qué cada bot le gana al otro
 
 Para explicar un resultado no alcanza con contar partidos ganados. La herramienta [`comparar.py`](scripts/comparar.py) juega 2.000 partidos duplicados entre dos bots y mide dos cosas:
 
 - **De dónde sale cada punto.** En el truco hay cuatro formas de sumar: ganar el envido, ganar la mano jugando las cartas, que el rival no quiera tu truco, o que el rival se vaya al mazo. Se cuenta cuántos puntos por mano saca cada uno de cada lado.
 - **Cómo juega cada uno.** Qué tan seguido canta envido o truco, cuántas veces miente (canta envido con menos de 25, o truco sin ninguna carta mejor que un dos), cuántas veces acepta cuando le cantan, y cuántas veces abandona la mano.
 
-#### Contra el jugador clásico: lo aprietan y se achica
+Cada experimento se jugó por separado, con sus propios repartos, así que el mismo enfrentamiento puede aparecer como 75,1%, 76,2% o 76,9% según la tabla: esa diferencia está dentro del margen de error.
+
+### Contra el jugador clásico: lo aprietan y se achica
 
 <p align="center"><img src="docs/img/fuentes_vs_clasico.png" alt="Puntos por mano que sacan la IA con señas, la IA sin señas y la IA con espías contra el jugador clásico, separados por envido, cartas, truco no querido y mazo" width="760"></p>
 
@@ -231,11 +246,11 @@ Para explicar un resultado no alcanza con contar partidos ganados. La herramient
 | Cuando le cantan envido, no quiere | 52% | 52% | **76% a 77%** |
 | Se va al mazo | 20% de las manos | 13% | 0% |
 
-El clásico tiene un punto débil: **se achica**. Rechaza tres de cada cuatro envidos y siete de cada diez trucos, y las IA lo aprendieron a explotar. Cantan mucho, a veces sin nada, y se llevan los puntos del "no quiero". Ese es el bloque más grande del gráfico. A cambio, cuando la mano viene mala, se van al mazo y pierden poco. El clásico nunca se va al mazo, y cuando acepta suele tener con qué: gana entre el 65% y el 72% de los envidos que se juegan.
+El clásico tiene un punto débil: **se achica**. Rechaza tres de cada cuatro envidos y siete de cada diez trucos, y las IA aprendieron a explotarlo. Cantan mucho, a veces sin nada, y se llevan los puntos del "no quiero": es el bloque más grande del gráfico. A cambio, cuando la mano viene mala, se van al mazo y pierden poco. El clásico nunca se va al mazo, y cuando acepta suele tener con qué: gana entre el 65% y el 72% de los envidos que se juegan. (En la columna del clásico hay dos números porque jugó dos mesas, una contra cada IA.)
 
-#### ¿Le gana más al clásico la IA sin señas?
+### La IA sin señas le saca más puntos al clásico: aprieta más y no se confunde espiando
 
-Con los mismos repartos, la IA sin señas le gana al clásico el **76,7%** y la IA con señas, el **75,1%**. En partidos ya no se distinguen (los márgenes de error se pisan), pero la sin señas le saca más puntos por mano: +0,36 contra +0,30. Raro, si las señas valen tanto. La investigación tiene dos partes.
+Con los mismos repartos, la IA sin señas le gana al clásico el **76,7%** (entre 74,8% y 78,5%) y la IA con señas, el **75,1%** (entre 73,2% y 77,0%). En partidos no se distinguen, porque los márgenes de error se pisan, pero la sin señas le saca más puntos por mano: +0,36 (entre 0,34 y 0,38) contra +0,30 (entre 0,28 y 0,32). Raro, si las señas valen tanto. La investigación tiene dos partes.
 
 **La IA con señas se confunde un poco espiando al clásico.** El clásico hace las señas de siempre del truco, y cuando la IA las pesca las lee con su propio diccionario: es como escuchar otro idioma creyendo que es el tuyo. Lo probamos rompiendo una cosa por vez, otra vez con partidos duplicados:
 
@@ -251,26 +266,26 @@ Espiar al clásico le cuesta 2,6 partidos de cada 100 (entre −0,2 y 5,4): prob
 
 **La IA sin señas aprieta más.** Como no sabe qué tiene su compañero, aprendió a presionar más: canta truco en el 64% de las manos, contra el 42% de la que tiene señas. Contra un rival que se achica, eso rinde: saca +0,34 puntos por mano con el truco que el clásico no quiere, contra +0,26.
 
-#### Cara a cara: casi un empate, y la diferencia está en el envido
+### Cara a cara: casi un empate, y la diferencia está en el envido
 
 Entre ellas, en partidos, es casi un empate: la de señas gana el **51,8%** (entre 49,6% y 53,9%). En puntos le saca una ventaja chica, +0,03 por mano (entre +0,01 y +0,05). Con el envido gana +0,07 por mano: canta envido primero la mitad de seguido que la otra (23% de las manos contra 51%), miente menos (32% de esas veces contra 47%), y de los envidos que se juegan gana el 65%. Una explicación probable es que sus señas de envido (las cejas del pie, el beso del segundo) le dicen cuándo conviene. Pero casi todo eso lo devuelve yéndose al mazo, que hace casi el doble de seguido (23% de las manos contra 12%) y le cuesta 0,08 por mano.
 
-#### El clásico también juega mejor con señas
+### El clásico también juega mejor con señas
 
 El clásico con sus señas le gana a su versión muda el **67,7%** de las veces (entre 65,6% y 69,7%), y toda la diferencia sale del truco. Cuando su compañero le avisa que tiene un ancho canta truco más seguido (47% de las manos contra 33%), y el clásico mudo, que no sabe nada, rechaza el 82%.
 
-#### Mano a mano: una red neuronal y un bot de teoría de juegos
+### Mano a mano: la red neuronal le gana al bot de teoría de juegos, por poco
 
 Para el truco de a dos hay dos bots que aprendieron solos, cada uno a su manera:
 
 - **La IA de mano a mano** es una red neuronal como las de pareja, pero entrenada de a dos: jugó 31 millones de manos contra copias de sí misma.
 - **El bot de teoría de juegos** no es una red, sino una tabla armada con el mismo método que usan los bots de póker (ver MCCFR en el glosario), con cinco millones de repartos. Para que la tabla entre en memoria agrupa situaciones parecidas: para él, 27 y 28 de envido son lo mismo, y el marcador lo ve en solo dos tramos.
 
-<p align="center"><img src="docs/img/fuentes_mano_a_mano.png" alt="De dónde sacan los puntos la IA de mano a mano y el bot de teoría de juegos contra el jugador clásico" width="720"></p>
+<p align="center"><img src="docs/img/fuentes_mano_a_mano.png" alt="Barras de puntos por mano a favor de la IA de mano a mano y del bot de teoría de juegos contra el jugador clásico, separados en envido, cartas, truco no querido, mazo y total" width="720"></p>
 
 | Mano a mano contra el clásico | IA de mano a mano | Bot de teoría de juegos |
 |---|---|---|
-| **Gana** | **83%** (82% a 85%) | **76%** (75% a 78%) |
+| **Gana** | **83%** (entre 82% y 85%) | **76%** (entre 75% y 78%) |
 | Puntos de ventaja por mano | +0,33 | +0,24 |
 | De esos, por el envido | **+0,21** | +0,16 |
 | …y por jugar las cartas | **+0,20** | +0,16 |
@@ -283,13 +298,15 @@ Los dos usan la misma receta que las IA en pareja: cantan mucho, mienten seguido
 
 Cara a cara, la red le gana a la tabla el **54%** de las veces (entre 52% y 56%), una ventaja chica. Saca más jugando las cartas y un poco más con el envido, pero la tabla le arranca más trucos: la red no quiere el 48% de los trucos que le cantan, y la tabla, el 40%.
 
-#### La tabla de posiciones
+### La tabla de posiciones: las seis IA en pareja quedan muy parejas
 
 <p align="center"><img src="docs/img/liga.png" alt="Ranking Elo de la liga en pareja: las tres IA de la corrida larga, sus versiones cortas, el jugador clásico, el clásico sin señas y el jugador al azar, cada uno con su margen de error" width="640"></p>
 
-Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versiones cortas) jugaron 400 partidos contra cada una de las otras, contra el clásico, el clásico sin señas y el jugador al azar. El puntaje es un **Elo**, como en el ajedrez: 200 puntos de diferencia es ganar unas 3 de cada 4 partidas. Con el clásico en 0, las seis IA quedan entre +139 y +177, muy parejas entre sí: las tres largas entre +157 y +177, un poco arriba de sus versiones cortas (+139 a +154), aunque los márgenes se pisan. El clásico sin señas queda en −84 y el jugador al azar, en −323. En la liga de mano a mano, la IA de mano a mano queda en +188 y el bot de teoría de juegos, en +152.
+Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versiones cortas) jugaron 400 partidos contra cada una de las otras, contra el clásico, el clásico sin señas y el jugador al azar. El puntaje es un **Elo**, como en el ajedrez: 200 puntos de diferencia es ganar unas 3 de cada 4 partidas. Con el clásico en 0, las seis IA quedan entre +139 y +177: las tres largas entre +157 y +177, un poco arriba de sus versiones cortas (+139 a +154), aunque los márgenes se pisan. El clásico sin señas queda en −84 (entre −101 y −67) y el jugador al azar, en −323 (entre −350 y −302). En la liga de mano a mano, la IA de mano a mano queda en +188 (entre +161 y +218) y el bot de teoría de juegos, en +152 (entre +124 y +180).
 
-<sub>Cada experimento se jugó por separado, así que el mismo enfrentamiento puede aparecer como 75,1%, 76,2% o 76,9% según la tabla: esa diferencia está dentro del margen de error.</sub>
+## Lo que todavía no probamos
+
+Además del premio por partido de la conclusión 7, hay tres experimentos preparados que todavía no se corrieron, así que no tienen resultados: **señas simultáneas** (que nadie vea ninguna seña hasta que termine la ronda, para medir cuánto vale la conversación), un **barrido de espías** (rivales que pescan del 0% al 75% de las señas) y la **explotabilidad** (cuánto le saca a cada IA un rival entrenado especialmente contra ella). Están descriptos en [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad).
 
 ## Cómo se juega la demo
 
@@ -308,7 +325,7 @@ La demo juega con los modelos de las corridas largas, los mismos de todas las me
 
 - Se juega con baraja española sin 8, 9 ni comodines, en parejas o de a dos, a 30 puntos.
 - Cada uno recibe 3 cartas y se juegan 3 bazas: gana la mano quien gana 2.
-- Las cartas no valen por número sino por jerarquía. De mayor a menor: ancho de espada, ancho de basto, 7 de espada, 7 de oro, los tres, los dos, los anchos falsos, los doce, onces y diez, los sietes falsos, seis, cinco y cuatro.
+- Las cartas no valen por número sino por jerarquía. De mayor a menor: ancho de espada y ancho de basto (los **anchos**), 7 de espada y 7 de oro (los **sietes bravos**), los tres, los dos, los anchos falsos, los doce, onces y diez, los sietes falsos, seis, cinco y cuatro.
 - **Truco:** se canta para que la mano valga más (truco 2, retruco 3, vale cuatro 4). El rival acepta con "quiero" o no quiere y le regala los puntos.
 - **Envido:** antes de la primera baza se apuesta a quién tiene más puntos, sumando dos cartas del mismo palo más 20.
 - **Irse al mazo:** abandonar la mano y regalarle al rival lo que valía hasta ese momento.
@@ -348,6 +365,7 @@ La demo juega con los modelos de las corridas largas, los mismos de todas las me
 | **Control** | Una versión igual en todo menos en lo que querés probar, para comparar. | Las parejas entrenadas sin ayudas, para ver si el idioma salía de ahí, y la que sigue con el premio por puntos en el experimento de los finales. |
 | **Semilla** | El número que fija el azar de un experimento. Distinta semilla, distinta tirada de dados. | Cinco parejas iguales con semillas distintas inventaron cinco idiomas distintos. |
 | **Cross-play** | Juntar agentes que aprendieron por separado para ver si se entienden. | Compañeros de parejas distintas: no se entienden. |
+| **Explotabilidad** | Cuánto le puede sacar a un jugador el mejor rival posible, entrenado especialmente para ganarle. | Uno de los experimentos preparados y todavía sin correr. |
 | **Tasa de victoria** | De cada 100 partidos, cuántos gana. | La medida principal de todo el proyecto. |
 | **Margen de error** o intervalo de confianza del 95% | El rango donde está casi seguro el valor real, porque jugamos una cantidad finita de partidos. Con más partidos, el rango se achica. | "76,9% (entre 75,0% y 78,7%)". |
 | **Intervalo de Wilson** | Una forma de calcular el margen de error de un porcentaje que anda bien aunque esté cerca de 0% o de 100%. | Los finales de partido: "0,6% (entre 0,2% y 1,4%)". |
