@@ -361,6 +361,86 @@
   box-shadow: var(--shadow-1);
 }
 
+.dic-pos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin: 10px 0 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.dic-pos button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.dic-pos button span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dic-pos button small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.dic-pos button.ocupado small {
+  color: var(--text-2);
+}
+
+.dic-pos button.tuyo small {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.dic-pos button.tuyo {
+  border-color: var(--accent-soft);
+}
+
+.dic-pos button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+.dic-pos button.tuyo[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.dic-todas {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--envido);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dic-porque {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
 .dic-meta {
   margin: 4px 0 10px;
   font-size: 12px;
