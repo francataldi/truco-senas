@@ -14,8 +14,8 @@ hands_per_worker: 1024
 parallel_hands: 128
 minibatch: 8192
 epochs: 4
-lr: 0.0003
-lr_final: 0.00005
+lr: 0.0001
+lr_final: 0.00002
 entropy_coef: 0.01
 signal_entropy_coef: 0.003
 signal_coef: 0.05
@@ -23,6 +23,7 @@ aux_coef: 0.1
 eval_every: 50
 eval_matches: 100
 save_every: 50
+init_from: runs_largo/parejas_senas/last.pt
 fixed_opponent: heuristic
 out_dir: runs_experimentos/explotador_clasico
 device: auto
