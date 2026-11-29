@@ -4,8 +4,7 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
-runs/
-runs_experimentos/
+runs*/
 data/
 *.pt
 *.pkl.gz
@@ -14,7 +13,5 @@ data/
 .vscode/
 .claude/
 *.npz
-runs_investigacion/
-runs_largo/
 .ruff_cache/
 .env
