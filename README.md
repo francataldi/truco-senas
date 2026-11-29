@@ -27,6 +27,7 @@
 - Cuando los rivales podían espiar, **dos de los cuatro se callaron y el último aprendió a hablar en clave**: su gesto solo se entiende si se vio antes el de su compañero.
 - Al jugador clásico le ganan sobre todo **apretándolo**: cantan seguido, a veces mintiendo, y el clásico se achica. Mano a mano, otra red neuronal le gana **83 de cada 100 partidos**.
 - Entrenarlas **cuatro veces más casi no cambió nada**: la versión larga le gana a la corta el 51% de las veces, un empate. La demo se juega en el navegador, en pareja o mano a mano.
+- **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. El experimento para enseñarle a cerrar partidos está preparado, pero todavía no se corrió.
 
 ## Si nunca oíste hablar de inteligencia artificial
 
@@ -187,7 +188,30 @@ La corrida larga repite la corta con cuatro veces más vueltas. Pusimos a cada v
 
 En las tres primeras no se distingue de tirar una moneda: entrenar cuatro o cinco veces más no las hizo ganar más partidos, y a lo sumo sacan un punto más cada 30 a 50 manos. La única que mejora claro es la de mano a mano, que jugó diez veces más manos que su versión corta (31 millones contra 3). En la tabla de posiciones de más abajo pasa lo mismo: las largas quedan un poco arriba de las cortas, pero los márgenes se pisan. Una explicación probable es que con 3.000 vueltas las IA en pareja ya estaban cerca de lo mejor que puede aprender esta receta; no lo probamos. Lo que sí cambió es el idioma, porque la corrida larga se entrenó de cero.
 
-### 7. Por qué cada bot le gana al otro
+### 7. Juegan a sacar puntos, no a ganar el partido
+
+Al entrenar, el premio de cada mano son los puntos que sacó. Nadie le dice a la IA que el partido termina a 30, y eso se nota en los finales.
+
+<p align="center"><img src="docs/img/probabilidad_de_ganar.png" alt="Mapa de colores de 30 por 30 casilleros: para cada marcador, con los puntos de tu pareja en el eje vertical y los del rival en el horizontal, la probabilidad de ganar el partido, de rojo (casi seguro que perdés) a azul (casi seguro que ganás), con curvas del 10%, 25%, 50%, 75% y 90%" width="640"></p>
+
+**Cómo se lee.** Cada casillero es un marcador: tus puntos para arriba, los del rival para la derecha. El color dice cuántos partidos de cada 100 gana tu pareja desde ahí si las dos juegan como la IA con señas: azul, casi todos; rojo, casi ninguno; blanco, la mitad. Lo estimamos jugando 3.000 manos desde cada uno de los 900 marcadores, y el error típico de cada casillero es de 0,14 puntos porcentuales en promedio (0,9 como mucho). Con el rival en 29, cada punto propio pesa: yendo 25 se gana el 6,8% de los partidos; yendo 27, el 18,6%; yendo 28, el 24,7%. Yendo 10, menos del 0,1%: ese partido ya está perdido de antemano. Para comprobar la tabla jugamos 5.000 partidos enteros desde 27 a 29, y la IA ganó el 18,4% (entre 17,4% y 19,5%).
+
+**Qué hace la IA en esos finales.** Con el rival en 29, cualquier punto que le des termina el partido: no querer el truco o irse al mazo es perder en el acto, y querer nunca es peor, porque aunque la mano venga mala deja alguna chance. Pusimos a la IA con señas a jugar contra sí misma desde marcadores fijos, 20.000 manos y 5.000 partidos por marcador, y miramos qué contesta la primera vez que le cantan truco:
+
+| Marcador de la pareja que mira | Gana el partido | No quiere el truco |
+|---|---|---|
+| 0 a 0 | la mitad | **45,9%** (entre 45,2% y 46,5%) |
+| Va 10, el rival 29 | 0 de 5.000 (menos del 0,1%) | 44,3% (entre 43,2% y 45,4%) |
+| Va 27, el rival 29 | 18,4% (entre 17,4% y 19,5%) | **42,9%** (entre 41,8% y 44,0%) |
+| 29 a 29 | la mitad | 0,6% (entre 0,2% y 1,4%) |
+
+Yendo 27 contra 29, la IA rechaza el truco casi tanto como a 0 a 0, y cada rechazo le regala el partido al rival. Yendo 10 contra 29 rechaza parecido, pero ahí no cambia nada. A 29 iguales, en cambio, casi nunca lo rechaza, y el envido sí lo cuida: no lo quiere el 53,8% de las veces a 0 a 0 (entre 53,1% y 54,5%) y el 6,1% yendo 27 a 29 (entre 5,7% y 6,5%). Por qué distingue 29 a 29 y no 27 a 29, no lo sabemos: a 29 iguales casi no se canta truco (845 veces en 25.000 manos), así que son pocas situaciones y distintas de las de siempre. La IA con espías y la sin señas hacen lo mismo: yendo 27 contra 29 rechazan el truco el 41,9% (entre 40,8% y 42,9%) y el 48,2% (entre 47,1% y 49,3%) de las veces.
+
+Una explicación probable es el premio: en puntos, no querer un truco con una mano mala es buen negocio, porque perdés 1 en vez de arriesgar 2. En el partido, yendo 27 a 29, ese punto es el último.
+
+**El arreglo está preparado y todavía no se corrió.** La idea es cambiar el premio: en vez de los puntos de la mano, la IA cobraría cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, las dos versiones arrancan del mismo modelo largo y entrenan 2.000 vueltas más con la misma semilla: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Si la primera gana más partidos que el control, el mérito es del premio y no de haber entrenado más. Lo mismo está preparado para la IA de mano a mano. Las configuraciones y los comandos ya están en el repo, pero **todavía no hay resultados**. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
+
+### 8. Por qué cada bot le gana al otro
 
 Para explicar un resultado no alcanza con contar partidos ganados. La herramienta [`comparar.py`](scripts/comparar.py) juega 2.000 partidos duplicados entre dos bots y mide dos cosas:
 
@@ -303,7 +327,8 @@ Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versione
 | **Entrenamiento** | El proceso de ajustar las perillas mirando resultados. | Unas cinco horas de cálculo y 61 millones de manos para la pareja principal. |
 | **Corrida** | Un entrenamiento completo, de principio a fin, con su configuración. | La corrida corta (3.000 vueltas) y la larga (12.000), cada una entrenada de cero. |
 | **Aprendizaje por refuerzo** | Aprender por prueba y error: probás, ves si te fue bien y repetís lo que funcionó. Como entrenar a un perro con premios. | El premio son los puntos ganados en cada mano. |
-| **Recompensa** | El número que le dice al programa si lo hizo bien. | La diferencia de puntos entre las dos parejas al terminar la mano. |
+| **Recompensa** o premio | El número que le dice al programa si lo hizo bien. | La diferencia de puntos entre las dos parejas al terminar la mano. El experimento preparado la cambia por cuánto subió o bajó la probabilidad de ganar el partido. |
+| **Probabilidad de ganar el partido** | De cada 100 partidos que arrancan en un marcador dado, cuántos gana cada uno. En el backgammon le dicen *equity*. | La figura de la conclusión 7, estimada jugando 3.000 manos desde cada marcador. |
 | **Política** | La forma de decidir: para cada situación, qué tan probable es que elija cada jugada. | Lo que muestra "Qué piensa la IA": "62% envido, 20% no quiero…". |
 | **Self-play** | Aprender jugando contra copias de uno mismo, sin partidas de personas. | Los cuatro asientos son la misma red. A veces juega contra versiones viejas suyas, para no olvidarse cómo ganarles. |
 | **PPO** | El método de aprendizaje por refuerzo que usamos. Corrige de a poco, sin dar volantazos que arruinen lo aprendido. | Es el que movió las perillas. |
@@ -317,11 +342,12 @@ Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versione
 | **Información mutua** | Cuánto te ayuda saber una cosa para adivinar otra. Si es cero, no ayuda nada. | Cuánto ayuda la seña para adivinar las cartas. Es la medida en bits de arriba. |
 | **Acierto** | Qué tan seguido adivinás bien. | Adivinando la mejor carta del compañero, 22% sin seña y 38% con la seña de la IA, sabiendo quién la hizo. |
 | **Ablación** | Sacarle o romperle una parte a un sistema para medir cuánto aportaba. | Mezclar las señas, ocultarlas o hacer siempre el mismo gesto. |
-| **Control** | Una versión igual en todo menos en lo que querés probar, para comparar. | Las parejas entrenadas sin ayudas, para ver si el idioma salía de ahí. |
+| **Control** | Una versión igual en todo menos en lo que querés probar, para comparar. | Las parejas entrenadas sin ayudas, para ver si el idioma salía de ahí, y la que sigue con el premio por puntos en el experimento de los finales. |
 | **Semilla** | El número que fija el azar de un experimento. Distinta semilla, distinta tirada de dados. | Cinco parejas iguales con semillas distintas inventaron cinco idiomas distintos. |
 | **Cross-play** | Juntar agentes que aprendieron por separado para ver si se entienden. | Compañeros de parejas distintas: no se entienden. |
 | **Tasa de victoria** | De cada 100 partidos, cuántos gana. | La medida principal de todo el proyecto. |
 | **Margen de error** o intervalo de confianza del 95% | El rango donde está casi seguro el valor real, porque jugamos una cantidad finita de partidos. Con más partidos, el rango se achica. | "76,9% (entre 75,0% y 78,7%)". |
+| **Intervalo de Wilson** | Una forma de calcular el margen de error de un porcentaje que anda bien aunque esté cerca de 0% o de 100%. | Los finales de partido: "0,6% (entre 0,2% y 1,4%)". |
 | **Bootstrap** | Una forma de calcular el margen de error: rehacer la cuenta miles de veces sorteando partidos de los que ya se jugaron. | Lo usamos para casi todos los márgenes de error. |
 | **Partidos duplicados** | Jugar cada reparto dos veces cambiando de lugar a los jugadores, para que la suerte de las cartas se cancele. Se usa en el bridge de torneo. | Con esto los resultados se volvieron mucho más precisos. |
 | **Elo** | El puntaje del ajedrez: la diferencia entre dos jugadores predice cuánto gana cada uno. | La tabla de posiciones de la liga. |
