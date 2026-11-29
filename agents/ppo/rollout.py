@@ -11,6 +11,7 @@ from truco.engine import TrucoHand
 from truco.features import hand_features
 from truco.rules import Rules
 
+from ..equity import EquityTable
 from .net import NetConfig, TrucoNet, build_net
 
 
@@ -50,6 +51,8 @@ def run_rollouts(net: TrucoNet, opponent: TrucoNet | None, rules: Rules, setting
     reward_scale = float(settings["reward_scale"])
     opp_prob = float(settings["opponent_prob"])
     zero_prob = float(settings["zero_score_prob"])
+    equity = EquityTable(np.asarray(settings["equity"])) if settings.get("reward_mode", "puntos") == "partido" else None
+    equity_scale = float(settings.get("equity_scale", 1.0))
     n_actions = net.n_actions
 
     columns: dict[str, list] = {k: [] for k in ("obs", "mask", "action", "logp", "value", "adv", "ret", "aux", "signal")}
@@ -79,7 +82,10 @@ def run_rollouts(net: TrucoNet, opponent: TrucoNet | None, rules: Rules, setting
         for seat, steps in game["traj"].items():
             if not steps:
                 continue
-            reward = hand.team_reward(seat % 2) / reward_scale
+            if equity is None:
+                reward = hand.team_reward(seat % 2) / reward_scale
+            else:
+                reward = equity_scale * equity.delta(hand, seat % 2) / reward_scale
             rewards.append(reward)
             adv, ret = _gae([s[4] for s in steps], reward, gamma, lam)
             aux = _aux_target(hand, seat)

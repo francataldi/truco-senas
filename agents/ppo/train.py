@@ -20,10 +20,14 @@ from truco.rules import Rules
 
 from ..arena import head_to_head
 from ..base import RandomAgent
+from ..equity import EquityTable
 from ..heuristic import HeuristicAgent
 from .agent import PPOAgent
 from .net import NetConfig, build_net, save_checkpoint
 from .rollout import collect
+
+REWARD_MODES = ("puntos", "partido")
+EQUITY_SCALE = 27.0
 
 
 @dataclass
@@ -37,6 +41,10 @@ class TrainConfig:
     gamma: float = 1.0
     lam: float = 0.95
     reward_scale: float = 4.0
+    reward_mode: str = "puntos"
+    equity_table: str = ""
+    equity_scale: float = EQUITY_SCALE
+    init_from: str = ""
     lr: float = 3e-4
     lr_final: float = 5e-5
     epochs: int = 4
@@ -233,6 +241,25 @@ def _truncate_evals(path: Path, iteration: int) -> None:
     path.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
 
 
+def reward_settings(cfg: TrainConfig, rules: Rules) -> dict:
+    if cfg.reward_mode not in REWARD_MODES:
+        raise ValueError(f"reward_mode tiene que ser puntos o partido, no {cfg.reward_mode!r}")
+    if cfg.reward_mode == "puntos":
+        return {}
+    if not cfg.equity_table:
+        raise ValueError("el modo partido necesita equity_table")
+    table = EquityTable.load(cfg.equity_table)
+    table.check(rules)
+    return {"reward_mode": "partido", "equity": table.w, "equity_scale": cfg.equity_scale}
+
+
+def load_weights(net, path: str, net_cfg: NetConfig) -> None:
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if payload["net"] != net_cfg.to_dict():
+        raise ValueError(f"{path} tiene una red {payload['net']} y la configuración pide {net_cfg.to_dict()}")
+    net.load_state_dict(payload["model"])
+
+
 def _lr(cfg: TrainConfig, iteration: int) -> float:
     frac = min(1.0, iteration / max(1, cfg.iterations))
     return cfg.lr_final + 0.5 * (cfg.lr - cfg.lr_final) * (1 + math.cos(math.pi * frac))
@@ -262,6 +289,9 @@ def train(cfg: TrainConfig) -> Path:
         rng.setstate(state["rng"])
         total_hands = int(state.get("hands", start * cfg.workers * cfg.hands_per_worker))
         print(f"retomando desde la iteracion {start}")
+    elif cfg.init_from:
+        load_weights(net, cfg.init_from, net_cfg)
+        print(f"pesos iniciales de {cfg.init_from}")
     with open(out / "config.json", "w", encoding="utf-8") as f:
         json.dump(asdict(cfg), f, indent=2)
     settings = {
@@ -273,6 +303,7 @@ def train(cfg: TrainConfig) -> Path:
         "opponent_prob": cfg.opponent_prob,
         "zero_score_prob": cfg.zero_score_prob,
     }
+    settings.update(reward_settings(cfg, rules))
     pool = mp.get_context("spawn").Pool(cfg.workers) if cfg.workers > 1 else None
     metrics_path = out / "metrics.csv"
     new_file = not metrics_path.exists() or start == 0
