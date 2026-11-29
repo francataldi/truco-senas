@@ -293,12 +293,15 @@ Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versione
 
 ## Cómo se juega la demo
 
-1. Entrá a **[francataldi.github.io/truco-senas](https://francataldi.github.io/truco-senas/)** y esperá unos segundos a que cargue.
-2. Elegí **En parejas** o **Mano a mano**, y **Jugar** o **Mirar**. Debajo de cada jugador hay un párrafo que explica qué tiene de distinto.
-3. **En parejas** jugás con una IA de compañera contra dos rivales. Antes de cada mano elegís un gesto, y la demo te dice qué va a entender tu compañero con cada uno.
-4. **Mano a mano** jugás vos solo contra el bot que elijas. Viene elegida la IA de mano a mano, la red neuronal, que es la que más le gana al clásico, pero también podés jugar contra el bot de teoría de juegos, el clásico o el jugador al azar. No hay señas, porque no hay compañero.
-5. **Qué piensa la IA** muestra qué haría en tu lugar alguien que habla el idioma de tu compañero (mano a mano, tu propio rival), qué tan segura está de cada jugada y, en pareja, qué cree que tiene tu compañero. Lo que pensaban los demás se muestra al terminar la mano, para no mostrarte sus cartas antes de tiempo.
-6. **Mirar** es ver jugar solos a los bots, a la velocidad que quieras.
+La demo juega con los modelos de las corridas largas, los mismos de todas las mediciones de arriba.
+
+1. Entrá a **[francataldi.github.io/truco-senas](https://francataldi.github.io/truco-senas/)** y esperá unos segundos: el navegador baja Python y los modelos.
+2. Elegí **En parejas** o **Mano a mano**, y **Jugar** o **Mirar**. Debajo de cada jugador hay un párrafo que explica qué tiene de distinto. También podés elegir si se juega a 15 o a 30, qué tan seguido los rivales pescan tu seña y si querés jugar con las cartas abiertas.
+3. **En parejas** jugás con la IA con señas de compañera contra dos rivales. Antes de cada mano elegís un gesto: cada botón dice qué va a entender tu compañero si lo hacés desde tu lugar en la ronda, y el que haría la IA en tu lugar viene marcado como **sugerida**. Cuando tu compañero hace el suyo, la demo te dice qué quiso decir, leído con el diccionario del lugar desde donde lo hizo.
+4. **El panel del idioma**, a la derecha, muestra el diccionario de tu compañero: qué anuncia cada gesto, qué tan seguido es cierto y qué tan seguido lo usa. Arriba tiene un selector con los cuatro lugares de la ronda, **Mano, Segundo, Tercero y Pie**. Tu lugar en esta mano viene elegido y destacado con la palabra "vos", y el de tu compañero dice "compañero". Tocando otro lugar ves cómo cambian de sentido los mismos gestos (es la [conclusión 1](#1-se-inventaron-un-idioma-y-es-una-conversación-cada-lugar-de-la-ronda-tiene-su-propio-diccionario)), y un link te muestra el promedio de los cuatro. La pestaña **Rivales** muestra el idioma de los rivales.
+5. **Mano a mano** jugás vos solo contra el bot que elijas. Viene elegida la IA de mano a mano, la red neuronal, que es la que más le gana al clásico, pero también podés jugar contra el bot de teoría de juegos, el clásico o el jugador al azar. No hay señas, porque no hay compañero.
+6. **Qué piensa la IA** muestra qué haría en tu lugar alguien que habla el idioma de tu compañero (mano a mano, tu propio rival), qué tan segura está de cada jugada, cuántos puntos espera sacar en la mano y, en pareja, qué cree que tiene tu compañero. Lo que pensaban los demás se muestra al terminar la mano, para no mostrarte sus cartas antes de tiempo. Ahí también ves las cartas de todos y si cada seña cumplió lo que anunciaba.
+7. **Mirar** es ver jugar solos a los bots, a la velocidad que quieras.
 
 <details>
 <summary><b>¿No sabés jugar al truco? Las reglas en 1 minuto</b></summary>
@@ -314,7 +317,7 @@ Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versione
 
 </details>
 
-<p align="center"><img src="docs/img/demo_celu.jpg" alt="La demo en el celular" width="300"></p>
+<p align="center"><img src="docs/img/demo.jpg" alt="La demo en la computadora: el marcador y lo que piensa la IA a la izquierda, la mesa con las cartas en el centro y las señas de la mano con el diccionario de tu compañero a la derecha" width="600"> <img src="docs/img/demo_celu.jpg" alt="La demo en el celular: la mesa arriba y abajo los ocho gestos para elegir la seña, con la sugerida marcada" width="190"></p>
 
 ## Glosario de machine learning, en castellano
 
