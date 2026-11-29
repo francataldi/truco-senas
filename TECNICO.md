@@ -141,7 +141,7 @@ python -m pytest -q
 | Que Windows no se suspenda mientras algo corre, sin tocar la configuración de energía, hasta que aparezca un archivo o pasen unas horas (`--hasta`, `--horas`). Los bats largos ya lo abren solos | `mantener_despierta.bat` |
 | Demo local con servidor, con los modelos de `runs_largo/` si existe esa carpeta y si no con los de `runs/` | `demo.bat` |
 | Demo local con servidor | `python scripts/serve.py --open` |
-| Armar la demo estática para GitHub Pages | `python scripts/build_web.py --runs runs --dictionaries runs/reporte` |
+| Armar la demo estática para GitHub Pages con las corridas largas, en segundos. Si los diccionarios de `runs_largo/` son de antes del análisis por lugar en la ronda (no tienen el campo `por_posicion`), primero hay que rehacerlos: `analyze_signals.py` reescribe `senas/diccionario.json` y tarda unos minutos por IA. `entrenar_todo.bat` no lo hace solo porque saltea los diccionarios que ya existen | `python scripts/analyze_signals.py --checkpoint runs_largo/parejas_senas/last.pt`<br>`python scripts/analyze_signals.py --checkpoint runs_largo/parejas_espias/last.pt`<br>`python scripts/build_web.py --runs runs_largo --cfr runs_largo/cfr/heads_up.npz` |
 
 Los `.bat` son para Windows y encuentran solos un Python con torch y CUDA (`scripts/buscar_python.bat`). Cada línea es un comando de Python que corre igual en Linux o macOS cambiando `\` por `/`.
 
@@ -160,7 +160,7 @@ demo/               servicio de partidas, mente del agente y diccionarios, FastA
 scripts/            entrenar, evaluar, comparar, analizar, jugar, servir y publicar
 configs/            corridas principales, controles, largas, mano a mano y prueba en CPU
 docs/               demo publicada en GitHub Pages e imágenes del README
-tests/              156 tests, también en CI sobre Ubuntu y Windows
+tests/              167 tests, también en CI sobre Ubuntu y Windows
 ```
 
 ### Recompensa por partido
