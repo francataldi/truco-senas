@@ -163,6 +163,120 @@ docs/               demo publicada en GitHub Pages e imágenes del README
 tests/              156 tests, también en CI sobre Ubuntu y Windows
 ```
 
+### Recompensa por partido
+
+La recompensa de siempre es la diferencia de puntos de la mano, pero lo que se mide es cuántos partidos se ganan, y nadie le dice a la red que el partido termina a 30. Con el rival en 29, cualquier punto que se le dé termina el partido: un "no quiero", un envido rechazado o irse al mazo es perder. Con `reward_mode: partido` la recompensa pasa a ser el cambio en la probabilidad de ganar el partido, como las tablas de equity del backgammon:
+
+$$
+r = \frac{k}{c}\,\Big[\,W\big(a + x,\; b + y,\; \lnot m\big) \;-\; W\big(a,\; b,\; m\big)\Big]
+$$
+
+Acá a y b son los puntos del equipo y del rival al empezar la mano, x e y los que saca cada uno en la mano, m dice si el equipo es mano, k es `equity_scale` (27) y c es `reward_scale` (4). W vale 1 si el equipo llegó a 30 y 0 si llegó el rival. El modo `puntos` sigue siendo el de siempre y es el que viene por defecto.
+
+**Cómo se estima la tabla.** Para cada marcador se juegan 3.000 manos de la IA contra sí misma y se anota cuántos puntos saca cada equipo. Después se resuelve desde los marcadores altos hacia los bajos:
+
+$$
+W(a, b, m) = \mathbb{E}\Big[\,W\big(a + x,\; b + y,\; \lnot m\big)\Big]
+$$
+
+La recursión está bien fundada porque cada mano reparte al menos un punto. Se usa el mismo motor que en el partido: la mano se corta apenas un equipo llega a 30 y la falta envido vale lo que le falta al que va ganando, con el marcador de verdad. En el partido (`agents/arena.py`) el mano rota de asiento en asiento, así que el equipo mano cambia en cada mano. Con parámetros compartidos y observación relativa da igual qué asiento del equipo sea mano, y alcanza con simular los 900 marcadores con un equipo mano, porque el otro lado sale por simetría:
+
+$$
+W(a, b, \text{pie}) = 1 - W(b, a, \text{mano})
+$$
+
+El error típico sale de rehacer toda la tabla con 200 remuestreos de Poisson de las manos de cada marcador. En parejas da 0,14 puntos porcentuales en promedio y 0,9 como máximo, y en mano a mano 0,13 y 1,0. La tabla salió monótona (más puntos propios nunca bajan W) sin necesitar la corrección monótona que el script aplica si hace falta. Tardó 8 minutos y medio en parejas y casi 4 en mano a mano, con 2 procesos. La figura `docs/img/probabilidad_de_ganar.png` muestra la de parejas.
+
+Qué dice la tabla de parejas (promedio entre ser mano y ser pie): a 0 a 0, 49,9% siendo mano. Con el rival en 29, el que va 10 gana menos del 0,1% de las veces; el que va 25, 6,8%; el que va 27, 18,6%, y el que va 28, 24,7%. En 29 a 29 gana el 52,7% siendo mano. O sea que yendo 10 contra 29 el partido ya está perdido haga lo que haga, y no querer el truco ahí no cambia casi nada; donde pesa es de 25 para arriba. Jugar partidos enteros desde 27 a 29 confirma la tabla: la IA con señas gana 18,4% (entre 17,4% y 19,5%) y la tabla dice 18,6%; la IA de mano a mano gana 15,5% (entre 14,6% y 16,6%) y la tabla dice 15,0%.
+
+**Por qué no cambia lo que conviene hacer.** En un partido entero los términos se cancelan de a pares y la suma da:
+
+$$
+\sum_{\text{manos}} r = \frac{k}{c}\,\Big[\,\mathbb{1}_{\text{ganó}} - W(0, 0, m_0)\Big]
+$$
+
+Maximizar la suma es maximizar la probabilidad de ganar: es una recompensa de forma basada en potencial (Ng, Harada y Russell, 1999, *Policy invariance under reward transformations*) con W como potencial. Como el entrenamiento sigue siendo mano por mano, W después de la mano hace de valor del resto del partido. La tabla queda fija: se estima una vez con la política inicial y no se vuelve a estimar mientras entrena.
+
+**La escala, 27.** Con los marcadores sorteados como en el entrenamiento (30% en 0 a 0), en 20.000 manos de cada IA contra sí misma, el desvío de la diferencia de puntos de la mano dividido por el desvío del cambio de W da 27,6 en parejas (bootstrap 26,6 a 28,4) y 27,1 en mano a mano (26,0 a 28,1). Con 27, la recompensa tiene la misma magnitud que en el modo puntos: la cabeza de valor arranca en su escala y `value_coef` pesa lo mismo (las ventajas igual se normalizan en cada lote). Dicho en criollo, ganar el partido vale unos 27 puntos de mano. El valor de la red por `reward_scale` queda en "puntos equivalentes" (27 veces el cambio esperado de W), así que si se carga en la demo un modelo entrenado así, el medidor de "Puntos que espera sacar" queda en la misma escala aunque cambie de significado.
+
+**El experimento está preparado y todavía no se corrió.** Son cuatro corridas de 2.000 iteraciones que arrancan de los modelos largos con `init_from`, que carga los pesos sin el optimizador (si ya hay un `state.pt` en la carpeta, retomar tiene prioridad). Todas usan la misma semilla y un paso de aprendizaje que baja de 1·10⁻⁴ a 2·10⁻⁵, porque parten de modelos ya entrenados. Lo único que cambia es la recompensa:
+
+| Config | Arranca de | Recompensa | Duración estimada |
+|---|---|---|---|
+| `configs/ppo_principal_partido.yaml` | `runs_largo/parejas_senas/last.pt` | partido | 55 minutos |
+| `configs/ppo_principal_puntos_control.yaml` | `runs_largo/parejas_senas/last.pt` | puntos (control) | 55 minutos |
+| `configs/ppo_duelo_partido.yaml` | `runs_largo/duelo/last.pt` | partido | 27 minutos |
+| `configs/ppo_duelo_puntos_control.yaml` | `runs_largo/duelo/last.pt` | puntos (control) | 27 minutos |
+
+Las duraciones son proporcionales a las de las corridas largas en la misma PC (12.000 iteraciones de parejas en 5 horas y media, 6.000 de mano a mano en 1 hora 20).
+
+```bash
+python scripts/equity.py --politica ppo:runs_largo/parejas_senas/last.pt --manos 3000 --conteos runs_largo/equity/conteos_parejas.npz --out configs/probabilidad_ganar_parejas.json --figura docs/img/probabilidad_de_ganar.png
+python scripts/equity.py --politica ppo:runs_largo/duelo/last.pt --manos 3000 --conteos runs_largo/equity/conteos_mano_a_mano.npz --out configs/probabilidad_ganar_mano_a_mano.json
+python scripts/train_ppo.py --config configs/ppo_principal_partido.yaml
+python scripts/train_ppo.py --config configs/ppo_principal_puntos_control.yaml
+python scripts/train_ppo.py --config configs/ppo_duelo_partido.yaml
+python scripts/train_ppo.py --config configs/ppo_duelo_puntos_control.yaml
+python scripts/comparar.py --a ppo:runs_experimentos/partido/parejas_partido/last.pt --b ppo:runs_experimentos/partido/parejas_puntos/last.pt --matches 2000 --workers 5 --json runs_experimentos/partido/parejas_partido_vs_control.json
+python scripts/comparar.py --a ppo:runs_experimentos/partido/duelo_partido/last.pt --b ppo:runs_experimentos/partido/duelo_puntos/last.pt --players 2 --matches 2000 --workers 5 --json runs_experimentos/partido/duelo_partido_vs_control.json
+python scripts/comparar.py --a ppo:runs_experimentos/partido/parejas_partido/last.pt --matches 2000 --workers 5 --json runs_experimentos/partido/parejas_partido/vs_clasico.json
+python scripts/medir_finales.py --agente ppo:runs_experimentos/partido/parejas_partido/last.pt --rival ppo:runs_largo/parejas_senas/last.pt --tabla configs/probabilidad_ganar_parejas.json --workers 5 --json runs_experimentos/partido/parejas_partido/finales_vs_original.json
+```
+
+Las dos últimas líneas se repiten para los otros tres modelos (en mano a mano, con `--players 2` en `comparar.py` y la tabla de mano a mano). `--conteos` guarda las manos simuladas: si el archivo existe, el script rehace la tabla sin volver a jugar.
+
+**Los finales de partido de los modelos de hoy, medidos.** `medir_finales.py` juega cada bot contra sí mismo desde marcadores fijos, con 20.000 manos sueltas y 5.000 partidos por marcador. Se mira al equipo del primer número del marcador: el que va abajo o empatado, salvo en "va 29, el rival 10", que va arriba. En los empates se cuentan los dos equipos. Las decisiones se cuentan en la primera mano desde el marcador. Entre paréntesis va el intervalo de Wilson al 95%.
+
+| Bot · qué hace el equipo que mira | 0 a 0 | Va 10, el rival 29 | Va 27, el rival 29 | 29 a 29 | Va 29, el rival 10 |
+|---|---|---|---|---|---|
+| IA con señas · no quiere el truco | 45,9% (45,2 a 46,5) | 44,3% (43,2 a 45,4) | 42,9% (41,8 a 44,0) | 0,6% (0,2 a 1,4) | 41,1% (40,0 a 42,3) |
+| IA con señas · no quiere el envido | 53,8% (53,1 a 54,5) | 6,4% (6,0 a 6,9) | 6,1% (5,7 a 6,5) | 5,9% (5,6 a 6,2) | 7,2% (6,8 a 7,6) |
+| IA con señas · se va al mazo, por turno | 6,5% (6,4 a 6,6) | 2,8% (2,7 a 3,0) | 3,0% (2,9 a 3,2) | 3,2% (3,0 a 3,4) | 3,9% (3,7 a 4,0) |
+| IA con espías · no quiere el truco | 43,8% (43,2 a 44,4) | 40,9% (39,9 a 41,9) | 41,9% (40,8 a 42,9) | 0,0% (0,0 a 0,4) | 41,1% (40,0 a 42,2) |
+| IA con espías · no quiere el envido | 54,3% (53,6 a 55,0) | 7,6% (7,1 a 8,0) | 7,2% (6,8 a 7,6) | 7,0% (6,7 a 7,3) | 5,0% (4,7 a 5,4) |
+| IA con espías · se va al mazo, por turno | 6,3% (6,2 a 6,4) | 2,6% (2,5 a 2,8) | 2,9% (2,7 a 3,0) | 3,5% (3,3 a 3,7) | 2,9% (2,8 a 3,0) |
+| IA sin señas · no quiere el truco | 51,2% (50,7 a 51,8) | 49,7% (48,5 a 50,8) | 48,2% (47,1 a 49,3) | 1,2% (0,6 a 2,2) | 46,5% (45,4 a 47,5) |
+| IA sin señas · no quiere el envido | 55,8% (55,1 a 56,4) | 1,9% (1,7 a 2,1) | 1,7% (1,5 a 1,9) | 1,6% (1,5 a 1,8) | 1,6% (1,5 a 1,8) |
+| IA sin señas · se va al mazo, por turno | 3,5% (3,4 a 3,6) | 2,2% (2,1 a 2,4) | 2,4% (2,3 a 2,5) | 0,1% (0,0 a 0,1) | 2,1% (2,0 a 2,3) |
+| Jugador clásico, en parejas · no quiere el truco | 73,3% (72,8 a 73,8) | 71,2% (70,3 a 72,2) | 71,3% (70,3 a 72,2) | 67,5% (66,6 a 68,3) | 71,6% (70,7 a 72,5) |
+| Jugador clásico, en parejas · no quiere el envido | 76,1% (75,5 a 76,8) | 76,8% (75,8 a 77,7) | 76,3% (75,4 a 77,3) | 76,3% (75,7 a 77,0) | 75,7% (74,7 a 76,6) |
+| Jugador clásico, en parejas · se va al mazo, por turno | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) |
+| IA de mano a mano · no quiere el truco | 51,9% (51,1 a 52,7) | 57,3% (55,9 a 58,6) | 54,6% (53,2 a 56,0) | 52,9% (31,0 a 73,8), solo 17 casos | 42,6% (41,0 a 44,1) |
+| IA de mano a mano · no quiere el envido | 52,6% (51,9 a 53,2) | 8,2% (7,8 a 8,7) | 8,0% (7,6 a 8,5) | 8,2% (8,0 a 8,6) | 5,8% (5,5 a 6,2) |
+| IA de mano a mano · se va al mazo, por turno | 9,3% (9,1 a 9,4) | 5,6% (5,3 a 5,8) | 6,2% (6,0 a 6,5) | 5,4% (5,1 a 5,7) | 6,4% (6,2 a 6,7) |
+| Bot de teoría de juegos · no quiere el truco | 39,0% (38,2 a 39,8) | 40,1% (38,7 a 41,5) | 41,9% (40,5 a 43,3) | 34,6% (32,4 a 36,9) | 35,8% (34,3 a 37,3) |
+| Bot de teoría de juegos · no quiere el envido | 53,6% (52,9 a 54,3) | 54,8% (53,8 a 55,7) | 53,6% (52,6 a 54,5) | 54,0% (53,4 a 54,7) | 53,9% (53,0 a 54,9) |
+| Bot de teoría de juegos · se va al mazo, por turno | 9,2% (9,1 a 9,4) | 11,3% (11,0 a 11,6) | 11,0% (10,7 a 11,3) | 15,8% (15,4 a 16,2) | 9,7% (9,4 a 10,0) |
+| Jugador clásico, mano a mano · no quiere el truco | 78,3% (77,4 a 79,1) | 76,5% (75,1 a 77,9) | 77,0% (75,6 a 78,3) | 76,3% (75,2 a 77,5) | 77,3% (76,0 a 78,6) |
+| Jugador clásico, mano a mano · no quiere el envido | 82,6% (81,9 a 83,3) | 83,6% (82,6 a 84,5) | 82,4% (81,4 a 83,4) | 82,8% (82,1 a 83,5) | 83,2% (82,2 a 84,2) |
+| Jugador clásico, mano a mano · se va al mazo, por turno | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) | 0,0% (0,0 a 0,0) |
+
+Con el rival en 29, cualquier rechazo o mazo pierde el partido en el acto. Yendo 27 contra 29, la IA con señas no quiere el truco el 42,9% de las veces, casi igual que a 0 a 0 (45,9%). En 29 a 29 casi nunca lo rechaza (0,6%), y el envido sí lo cuida: lo rechaza el 53,8% de las veces a 0 a 0 y alrededor del 6% con el rival en 29. Por qué distingue 29 a 29 y no 27 a 29 no está medido: en puntos, un truco rechazado cuesta lo mismo en los dos marcadores. En 29 a 29 casi no se canta truco (845 respuestas en 25.000 manos), así que son pocas situaciones y distintas de las de siempre. El bot de teoría de juegos no distingue estos marcadores: su abstracción solo sabe si a cada uno le faltan menos de 16 puntos (`need_edges: [16]`). El jugador clásico no mira el marcador.
+
+| Bot | Gana desde 27 a 29 | Según la tabla |
+|---|---|---|
+| IA con señas | 18,4% (17,4 a 19,5) | 18,6% |
+| IA con espías | 18,7% (17,6 a 19,8) | - |
+| IA sin señas | 18,8% (17,8 a 19,9) | - |
+| Jugador clásico, en parejas | 19,1% (18,0 a 20,2) | - |
+| IA de mano a mano | 15,5% (14,6 a 16,6) | 15,0% |
+| Bot de teoría de juegos | 17,2% (16,1 a 18,2) | - |
+| Jugador clásico, mano a mano | 14,5% (13,6 a 15,5) | - |
+
+Desde 0 a 0 y desde 29 a 29 cada bot gana cerca del 50% de las veces, y desde 10 a 29 nunca, porque juega contra sí mismo y los errores de los dos lados se compensan. Para comparar dos modelos hay que fijar el rival con `--rival`, como en el experimento.
+
+```bash
+python scripts/medir_finales.py --agente ppo:runs_largo/parejas_senas/last.pt --manos 20000 --partidos 5000 --tabla configs/probabilidad_ganar_parejas.json --json runs_largo/finales/parejas_senas.json
+python scripts/medir_finales.py --agente ppo:runs_largo/parejas_espias/last.pt --manos 20000 --partidos 5000 --json runs_largo/finales/parejas_espias.json
+python scripts/medir_finales.py --agente ppo:runs_largo/parejas_sin_senas/last.pt --manos 20000 --partidos 5000 --json runs_largo/finales/parejas_sin_senas.json
+python scripts/medir_finales.py --agente heuristic --players 4 --manos 20000 --partidos 5000 --json runs_largo/finales/clasico_parejas.json
+python scripts/medir_finales.py --agente ppo:runs_largo/duelo/last.pt --manos 20000 --partidos 5000 --tabla configs/probabilidad_ganar_mano_a_mano.json --json runs_largo/finales/duelo.json
+python scripts/medir_finales.py --agente cfr:runs_largo/cfr/heads_up.npz --manos 20000 --partidos 5000 --json runs_largo/finales/teoria_de_juegos.json
+python scripts/medir_finales.py --agente heuristic --players 2 --manos 20000 --partidos 5000 --json runs_largo/finales/clasico_mano_a_mano.json
+```
+
+Cada una tarda entre 13 segundos y un minuto con 2 procesos. El código está en `agents/equity.py` (tabla, programación dinámica, remuestreo y figura), `agents/simulate.py` (juega muchas manos a la vez con la red evaluada por lotes), `agents/finales.py` y `scripts/equity.py`, `scripts/medir_finales.py`. Los tests están en `tests/test_equity.py`, `tests/test_reward_mode.py` y `tests/test_finales.py`.
+
 ## Créditos
 
 PPO ([Schulman et al., 2017](https://arxiv.org/abs/1707.06347)), MCCFR (Lanctot et al., 2009), CFR lineal ([Brown y Sandholm, 2019](https://arxiv.org/abs/1809.04040)), comunicación emergente en juegos cooperativos ([Foerster et al., 2016](https://arxiv.org/abs/1605.06676)), sesgos para que la comunicación emerja ([Eccles et al., 2019](https://arxiv.org/abs/1912.05676)) y la prueba de cross-play ([Hu et al., 2020](https://arxiv.org/abs/2003.02979)). La demo corre sobre [Pyodide](https://pyodide.org/).
