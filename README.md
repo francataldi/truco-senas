@@ -104,7 +104,7 @@ Para comparar, sin mirar ninguna seña: el 28% de las manos tiene un ancho o un 
 
 Nadie les enseñó la convención humana y llegaron a algo parecido: hay una seña para las cartas bravas, otra para el tres y otra para el envido alto, como en una mesa de verdad. Avisar que la mano es floja también le sirve al compañero. Lo que no tiene una mesa de verdad es que el significado dependa del lugar en la ronda: eso lo inventaron ellas. **Para leer bien una seña hay que saber quién la hizo.**
 
-**El marcador cambia poco el idioma.** La IA también ve el marcador. A 15 a 15, el tercero y el pie usan el mismo diccionario que a 0 a 0, y "boca a la izquierda = ancho o siete bravo" se mantiene en los tres primeros lugares. Los que cambian son el mano y el segundo: el beso del mano deja de anunciar un siete bravo y pasa a ser otra forma de decir "nada" (lo hace el 43% de las veces), y el segundo cambia su gesto de "nada" de ojos cerrados a lengua afuera. Por eso a 15 a 15 la seña dice un poco menos: 0,51 bits por seña contra 0,57.
+**El marcador cambia poco el idioma.** La IA también ve el marcador. A 15 a 15, cada gesto del tercero y del pie quiere decir lo mismo que a 0 a 0, y "boca a la izquierda = ancho o siete bravo" se mantiene en los tres primeros lugares. El mano y el segundo cambian de palabras: el beso del mano deja de anunciar un siete bravo y pasa a ser otra forma de decir "nada" (lo hace el 43% de las veces), y el segundo cambia su gesto de "nada" de ojos cerrados a lengua afuera. A 15 a 15 la seña dice un poco menos, 0,51 bits por seña contra 0,57, pero la mayor parte de esa baja es del pie: usa más su gesto más vago, el labio mordido (54% de sus señas contra 36%), que ahí anuncia "ancho o siete bravo" menos de la mitad de las veces, y su seña pasa de 0,71 a 0,54 bits.
 
 ### 2. Las señas valen partidos
 
@@ -272,7 +272,7 @@ Entre ellas, en partidos, es casi un empate: la de señas gana el **51,8%** (ent
 
 ### El clásico también juega mejor con señas
 
-El clásico con sus señas le gana a su versión muda el **67,7%** de las veces (entre 65,6% y 69,7%), y toda la diferencia sale del truco. Cuando su compañero le avisa que tiene un ancho canta truco más seguido (47% de las manos contra 33%), y el clásico mudo, que no sabe nada, rechaza el 82%.
+El clásico con sus señas le gana a su versión muda el **67,7%** de las veces (entre 65,6% y 69,7%), y toda la diferencia sale del truco. Como su compañero le avisa cuando tiene un ancho o un siete bravo, canta truco más seguido (47% de las manos contra 33% de la versión muda), y el clásico mudo, que no sabe nada, rechaza el 82% de los trucos que le cantan.
 
 ### Mano a mano: la red neuronal le gana al bot de teoría de juegos, por poco
 

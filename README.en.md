@@ -106,7 +106,7 @@ For reference, without looking at any signal: 28% of hands hold an ancho or a si
 
 Nobody taught them the human convention, and they reached something similar: one signal for the top cards, one for the three and one for high envido, as at a real table. Announcing a weak hand also helps the partner. What a real table does not have is meaning that depends on the seat: they came up with that themselves. **To read a signal correctly you need to know who made it.**
 
-**The score barely changes the language.** The AI also sees the score. At 15–15, the tercero and the pie use the same dictionary as at 0–0, and "mouth to the left = ancho or siete bravo" holds for the first three seats. The mano and the segundo do change: the mano's kiss stops announcing a siete bravo and becomes another way to say "nothing" (it makes it 43% of the time), and the segundo switches its "nothing" gesture from eyes closed to tongue out. That is why at 15–15 a signal says a bit less: 0.51 bits per signal versus 0.57.
+**The score barely changes the language.** The AI also sees the score. At 15–15, each of the tercero's and the pie's gestures means the same as at 0–0, and "mouth to the left = ancho or siete bravo" holds for the first three seats. The mano and the segundo change words: the mano's kiss stops announcing a siete bravo and becomes another way to say "nothing" (it makes it 43% of the time), and the segundo switches its "nothing" gesture from eyes closed to tongue out. At 15–15 a signal says a bit less, 0.51 bits per signal versus 0.57, but most of that drop comes from the pie: it uses its vaguest gesture, the bitten lip, more often (54% of its signals versus 36%), and there it announces "ancho or siete bravo" less than half the time, so its signal drops from 0.71 to 0.54 bits.
 
 ### 2. Signals win matches
 
@@ -274,7 +274,7 @@ Against each other, in matches, it is nearly a tie: the signaling AI wins **51.8
 
 ### The rule-based player also plays better with signals
 
-The rule-based player with its signals beats its mute version **67.7%** of the time (65.6% to 69.7%), and the whole difference comes from the truco. When its partner signals an ancho it calls truco more often (47% of hands versus 33%), and the mute player, knowing nothing, declines 82%.
+The rule-based player with its signals beats its mute version **67.7%** of the time (65.6% to 69.7%), and the whole difference comes from the truco. Since its partner tells it when it holds an ancho or a siete bravo, it calls truco more often (47% of hands versus 33% for the mute version), and the mute player, knowing nothing, declines 82% of the trucos called against it.
 
 ### Heads-up: the neural network beats the game-theory bot, narrowly
 
