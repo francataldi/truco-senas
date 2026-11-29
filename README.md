@@ -11,7 +11,7 @@
 
 ### [▶ Jugar en el navegador](https://francataldi.github.io/truco-senas/)
 
-<a href="https://francataldi.github.io/truco-senas/"><img src="docs/img/demo.jpg" alt="Demo: mesa de truco con cartas españolas, lo que piensa la IA a la izquierda y el diccionario de señas a la derecha" width="900"></a>
+<a href="https://francataldi.github.io/truco-senas/"><img src="docs/img/demo.gif" alt="Animación de la demo: se reparte una mano de truco, el panel del idioma muestra qué quiere decir cada gesto según el lugar en la ronda, el jugador hace la seña que le sugiere la IA, su compañero contesta con otra, se juegan las primeras cartas y la mano termina con dos puntos para su pareja" width="900"></a>
 
 <sub>No hay que instalar nada. Jugás en pareja con una IA de compañera, o mano a mano contra el bot que elijas, y ves en vivo qué piensa.</sub>
 
