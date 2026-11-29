@@ -62,7 +62,7 @@ Todo sale de las corridas largas (`runs_largo/`, generadas por `entrenar_todo.ba
 | Diccionario gesto × posición | tabla del README: para cada gesto con uso ≥ 2% en esa posición, el enunciado sobre la mano con p ≥ 0,4, lift ≥ 1,2 y máxima divergencia de Kullback-Leibler binaria contra la base; uso < 2% es "no la usa". Gesto de "nada": guiño 77% del mano, ojos cerrados 59% del segundo, boca a la derecha 48% del tercero. Bases: ancho o siete bravo 28%, tres 22%, dos o peor 50%, envido 27 o más 25% | `gestos[].significado` y `carta_base` en `runs_largo/posiciones/parejas_senas.json` |
 | Diálogo: la seña depende de la del compañero | I(seña del tercero; seña del mano) 0,090 bits, pie y segundo 0,080. Tras "boca a la izquierda" del mano, el tercero hace boca a la derecha el 92% y cejas el 6% (30 o más de envido 94%); tras guiño o beso, boca a la derecha es "a lo sumo un dos" 100% y cejas "un tres" 51 y 53% | `respuesta` y `diccionario_segun_compañero` en el mismo JSON |
 | Lo que entiende el compañero contra un rival | sobre la mejor carta del tercero: 0,79 bits condicionando a la seña del mano, 0,66 con la seña suelta; pie 0,77 y 0,71 | `compañero_carta` y `rival_ve_solo_esta_carta` en el mismo JSON |
-| Marcador 15 a 15 | por posición 0,51 bits (juntando 0,37); tercero y pie con el mismo diccionario que a 0 a 0; beso del mano 43% sin significado claro; el segundo hace lengua afuera el 69%. Lo que decía antes el README ("a 15 a 15, ojos cerrados pasa a anunciar envido") venía del modelo corto y no se sostiene con el largo | `figura_posiciones.py --marcador 15 15` |
+| Marcador 15 a 15 | por posición 0,51 bits (juntando 0,37): mano 0,40, segundo 0,43, tercero 0,66, pie 0,54 (a 0 a 0: 0,42 · 0,47 · 0,66 · 0,71); tercero y pie con el mismo significado para cada gesto que a 0 a 0, pero el pie hace labio mordido el 54% (36% a 0 a 0), que ahí anuncia ancho o siete bravo el 42,5%; beso del mano 43% sin significado claro; el segundo hace lengua afuera el 69%. Lo que decía antes el README ("a 15 a 15, ojos cerrados pasa a anunciar envido") venía del modelo corto y no se sostiene con el largo | `figura_posiciones.py --marcador 15 15` |
 | Marcador sorteado (30% de las veces 0 a 0) | juntando 0,36 bits (0,355 a 0,366), por posición 0,49 | `figura_posiciones.py --zero-score-prob 0.3` |
 | Ablaciones espejo de la IA con señas, 1.000 duplicados por condición | control 50,2% (47,1 a 53,3); escuchar 17 pts (14 a 20); señalar 18 (15 a 21); todas 22 (20 a 25); espiar 4 (0 a 7; 3,5 con IC 0,4 a 6,6); rivales mezclados 6 (3 a 9). Ajustados por el control cambian menos de 0,1 pts | `runs_largo/ablaciones/parejas_senas/ablaciones.json` |
 | Ablaciones espejo de la IA con espías (`spy_prob: 0.5`) | control 50,3% (47,2 a 53,4); escuchar 10 (7 a 13); señalar −3 (−6 a 0; ajustado −2,8, IC −5,4 a −0,1); todas 11 (8 a 14); espiar 3 (0 a 6); rivales mezclados 6 (3 a 9) | `runs_largo/ablaciones/parejas_espias/ablaciones.json` |
@@ -95,6 +95,14 @@ $$
 
 y como la seña del segundo no dice nada de la mano del pie, coincide con lo que entiende el compañero.
 
+Lo que falta medir con las corridas largas:
+
+- El cross-play entre semillas y los tres controles sin ayudas se entrenaron solo cortos.
+- En la liga 1 contra 1, la IA de mano a mano corta y el MCCFR corto no entraron: `league.py` los identifica por nombre (`duelo@final`, `cfr_heads_up`) y quedan pisados por los largos. La comparación larga contra corta está en `*_largo_vs_corto.json`.
+- Por qué la pareja con espías no aprende a hacer un gesto fijo, si hacerlo no le cuesta partidos (señalar −3 pts, IC −6 a 0).
+
+## Reproducirlo
+
 Para reproducir las mediciones que no están en `entrenar_todo.bat` y las figuras del README (cada `figura_posiciones.py` tarda alrededor de un minuto; cada `comparar.py` de 1.000 partidos, unos minutos):
 
 ```bash
@@ -113,11 +121,7 @@ python scripts/figura_fuentes.py --json runs_largo/comparaciones/duelo_vs_clasic
 
 `dist_a` es la distribución de gestos de esa pareja (`marginal_a` en su `ablaciones.json`): las señas del compañero se reemplazan por un gesto sorteado con esas frecuencias, así que llegan con el aspecto de siempre pero sin información. `comparar.py` cuenta como "mentira" un envido cantado con menos de 25 o un truco cantado sin ninguna carta mejor que un dos entre las que le quedan. Las fuentes de puntos son exactas: envido, mano ganada con las cartas (con o sin truco), truco no querido y mazo suman los puntos de cada mano.
 
-Lo que falta medir con las corridas largas:
-
-- El cross-play entre semillas y los tres controles sin ayudas se entrenaron solo cortos.
-- En la liga 1 contra 1, la IA de mano a mano corta y el MCCFR corto no entraron: `league.py` los identifica por nombre (`duelo@final`, `cfr_heads_up`) y quedan pisados por los largos. La comparación larga contra corta está en `*_largo_vs_corto.json`.
-- Por qué la pareja con espías no aprende a hacer un gesto fijo, si hacerlo no le cuesta partidos (señalar −3 pts, IC −6 a 0).
+Los comandos de la tabla de probabilidad de ganar y de los finales de partido de la conclusión 7 del README están en [Recompensa por partido](#recompensa-por-partido).
 
 ## Correrlo
 
@@ -149,20 +153,44 @@ Los `.bat` son para Windows y encuentran solos un Python con torch y CUDA (`scri
 ## Qué hay en el repo
 
 ```
-truco/              motor: cartas, reglas, mano y partida, codificación, máscara de acciones
-truco/web/          frontend de la demo: HTML, CSS y JS sin build, con las cartas dibujadas en SVG
+truco/                  motor: cartas, reglas, mano y partida, codificación, máscara de acciones
+truco/web/              frontend de la demo: HTML, CSS y JS sin build, con las cartas dibujadas en SVG
 agents/
-  heuristic.py      jugador clásico con las señas de siempre del truco
-  ppo/              red, rollouts en paralelo, PPO, agente y versión numpy sin torch
-  cfr.py            MCCFR con abstracción compacta y tabla en memoria compartida
-  behavior.py       fuentes de puntos y comportamiento de cada bot
-  signal_analysis.py, ablations.py, crossplay.py, league.py, report.py, stats.py
-demo/               servicio de partidas, mente del agente y diccionarios, FastAPI y backend para Pyodide
-scripts/            entrenar, evaluar, comparar, analizar, jugar, servir y publicar
-configs/            corridas principales, controles, largas, mano a mano, explotadores y prueba en CPU
-docs/               demo publicada en GitHub Pages e imágenes del README
-tests/              219 tests, también en CI sobre Ubuntu y Windows
+  heuristic.py          jugador clásico con las señas de siempre del truco
+  ppo/                  red, rollouts en paralelo, PPO, agente, versión numpy sin torch y exportación a ONNX
+  cfr.py                MCCFR con abstracción compacta y tabla en memoria compartida
+  arena.py              manos y partidos entre bots, con partidos duplicados y señas con ruido
+  behavior.py           fuentes de puntos y comportamiento de cada bot
+  equity.py             tabla de probabilidad de ganar desde cada marcador
+  simulate.py           muchas manos a la vez con la red evaluada por lotes
+  finales.py            decisiones y partidos ganados desde marcadores fijos
+  signal_analysis.py    diccionario de señas, información mutua y acierto
+  ablations.py, crossplay.py, league.py, ratings.py   ablaciones, cross-play, liga y Bradley-Terry
+  report.py, plots.py   reporte de las corridas y gráficos
+  stats.py              intervalos de Wilson y bootstrap
+  registry.py, base.py  armar un bot desde su nombre (ppo:, cfr:, heuristic) y la clase base
+demo/                   servicio de partidas, mente del agente y diccionarios, FastAPI y backend para Pyodide
+scripts/
+  train_ppo.py, train_seeds.py, train_cfr.py          entrenar la red, varias semillas y el bot de teoría de juegos
+  evaluate.py, comparar.py                            partidos contra otro bot y de dónde sale cada punto
+  ablations.py, crossplay.py, league.py, report.py    ablaciones, cross-play, liga y reporte
+  analyze_signals.py, figura_posiciones.py            diccionario de señas y señas por lugar en la ronda
+  equity.py, medir_finales.py                         probabilidad de ganar y finales de partido
+  barrido_espias.py, explotabilidad.py                análisis del barrido de espías y tabla de explotabilidad
+  figura_fuentes.py, figuras_readme.py                figuras del README
+  play.py, serve.py, build_web.py, export_onnx.py     jugar por terminal, servir y publicar la demo, exportar a ONNX
+  mantener_despierta.py, buscar_python.bat            que Windows no se suspenda y encontrar Python desde los .bat
+configs/                corridas cortas y largas, controles, semillas, mano a mano, recompensa por partido,
+                        explotadores, prueba en CPU y las dos tablas de probabilidad de ganar
+docs/                   demo publicada en GitHub Pages e imágenes del README
+tests/                  219 tests en 21 archivos, también en CI sobre Ubuntu y Windows
+entrenar_todo.bat       corridas largas y todas sus mediciones
+entrenar_principales.bat, entrenar_controles.bat, entrenar_semillas.bat   corridas cortas, controles y cross-play
+entrenar_experimentos.bat                           recompensa por partido, explotadores, señas simultáneas y barrido
+demo.bat, mantener_despierta.bat                    demo local y Windows despierto
 ```
+
+## Experimentos preparados y finales de partido
 
 ### Recompensa por partido
 
@@ -264,7 +292,7 @@ Con el rival en 29, cualquier rechazo o mazo pierde el partido en el acto. Yendo
 | Bot de teoría de juegos | 17,2% (16,1 a 18,2) | - |
 | Jugador clásico, mano a mano | 14,5% (13,6 a 15,5) | - |
 
-Desde 0 a 0 y desde 29 a 29 cada bot gana cerca del 50% de las veces, y desde 10 a 29 nunca, porque juega contra sí mismo y los errores de los dos lados se compensan. Para comparar dos modelos hay que fijar el rival con `--rival`, como en el experimento.
+Desde 0 a 0 y desde 29 a 29 cada bot gana cerca del 50% de las veces, porque juega contra sí mismo y los errores de los dos lados se compensan; desde 10 a 29 no gana nunca, salvo el jugador clásico en parejas, una vez en 5.000. Para comparar dos modelos hay que fijar el rival con `--rival`, como en el experimento.
 
 ```bash
 python scripts/medir_finales.py --agente ppo:runs_largo/parejas_senas/last.pt --manos 20000 --partidos 5000 --tabla configs/probabilidad_ganar_parejas.json --json runs_largo/finales/parejas_senas.json
@@ -276,7 +304,7 @@ python scripts/medir_finales.py --agente cfr:runs_largo/cfr/heads_up.npz --manos
 python scripts/medir_finales.py --agente heuristic --players 2 --manos 20000 --partidos 5000 --json runs_largo/finales/clasico_mano_a_mano.json
 ```
 
-Cada una tarda entre 13 segundos y un minuto con 2 procesos. El código está en `agents/equity.py` (tabla, programación dinámica, remuestreo y figura), `agents/simulate.py` (juega muchas manos a la vez con la red evaluada por lotes), `agents/finales.py` y `scripts/equity.py`, `scripts/medir_finales.py`. Los tests están en `tests/test_equity.py`, `tests/test_reward_mode.py` y `tests/test_finales.py`.
+Cada una tarda entre 13 y 67 segundos con 2 procesos. El código está en `agents/equity.py` (tabla, programación dinámica, remuestreo y figura), `agents/simulate.py` (juega muchas manos a la vez con la red evaluada por lotes), `agents/finales.py` y `scripts/equity.py`, `scripts/medir_finales.py`. Los tests están en `tests/test_equity.py`, `tests/test_reward_mode.py` y `tests/test_finales.py`.
 
 ### Señas simultáneas, barrido de espías y explotabilidad
 
