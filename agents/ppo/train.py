@@ -281,7 +281,7 @@ def train(cfg: TrainConfig) -> Path:
     total_hands = 0
     state_path = out / "state.pt"
     if cfg.resume and state_path.exists():
-        state = torch.load(state_path, map_location=device, weights_only=False)
+        state = torch.load(state_path, map_location=device, weights_only=True)
         net.load_state_dict(state["model"])
         opt.load_state_dict(state["optimizer"])
         snapshots = state["snapshots"]

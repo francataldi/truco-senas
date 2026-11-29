@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -11,6 +12,9 @@ from truco.features import N_FEATURES
 from truco.rules import Rules
 
 NEG_INF = -1e9
+
+_rebuild_array, _, _ = np.empty(0, dtype=np.float32).__reduce__()
+torch.serialization.add_safe_globals([_rebuild_array, np.ndarray, np.dtype, type(np.dtype(np.float32))])
 
 
 @dataclass(frozen=True)
@@ -66,12 +70,12 @@ def save_checkpoint(path, net: TrucoNet, rules: Rules, extra: dict | None = None
 
 
 def read_checkpoint_rules(path) -> Rules:
-    payload = torch.load(path, map_location="cpu", weights_only=False)
+    payload = torch.load(path, map_location="cpu", weights_only=True)
     return Rules(**payload["rules"])
 
 
 def load_checkpoint(path, device: str = "cpu") -> tuple[TrucoNet, Rules, dict]:
-    payload = torch.load(path, map_location=device, weights_only=False)
+    payload = torch.load(path, map_location=device, weights_only=True)
     rules = Rules(**payload["rules"])
     net = build_net(rules, NetConfig(**payload["net"]))
     net.load_state_dict(payload["model"])

@@ -106,6 +106,6 @@ def load_numpy_policy(path: str | Path) -> tuple[NumpyNet, Rules, dict]:
 def export_checkpoint(checkpoint: str | Path, out: str | Path, dtype=np.float32) -> Path:
     import torch
 
-    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
     weights = {k: v.detach().cpu().float().numpy() for k, v in payload["model"].items()}
     return save_numpy_policy(out, weights, payload["rules"], payload["net"], payload.get("extra", {}), dtype)
