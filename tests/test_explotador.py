@@ -84,7 +84,7 @@ def test_training_against_a_fixed_rival_reports_the_rate_against_it(tmp_path):
     last = json.loads((out / "eval.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert last["vs_fixed"]["matches"] == 2
     assert json.loads((out / "config.json").read_text(encoding="utf-8"))["fixed_opponent"] == f"ppo:{path}"
-    assert torch.load(out / "state.pt", weights_only=False)["snapshots"] == []
+    assert torch.load(out / "state.pt", weights_only=True)["snapshots"] == []
 
 
 def test_training_against_the_game_theory_bot_and_the_classic(tmp_path):
