@@ -11,13 +11,13 @@ if not exist %L% mkdir %L%
 set DESPIERTA=1
 start "Manteniendo la PC despierta" /min cmd /c mantener_despierta.bat --hasta %L%\listo.txt --horas 60
 title 1/9 Entrenando la IA con senas
-"%PY%" scripts\train_ppo.py --config configs\ppo_principal_largo.yaml || (pause & exit /b 1)
+if not exist %L%\parejas_senas\iter_012000.pt "%PY%" scripts\train_ppo.py --config configs\ppo_principal_largo.yaml || (pause & exit /b 1)
 title 2/9 Entrenando la IA de mano a mano
-"%PY%" scripts\train_ppo.py --config configs\ppo_duelo.yaml || (pause & exit /b 1)
+if not exist %L%\duelo\iter_006000.pt "%PY%" scripts\train_ppo.py --config configs\ppo_duelo.yaml || (pause & exit /b 1)
 title 3/9 Entrenando la IA sin senas
-"%PY%" scripts\train_ppo.py --config configs\ppo_sin_senas_largo.yaml || (pause & exit /b 1)
+if not exist %L%\parejas_sin_senas\iter_012000.pt "%PY%" scripts\train_ppo.py --config configs\ppo_sin_senas_largo.yaml || (pause & exit /b 1)
 title 4/9 Entrenando la IA con espias
-"%PY%" scripts\train_ppo.py --config configs\ppo_espias_largo.yaml || (pause & exit /b 1)
+if not exist %L%\parejas_espias\iter_012000.pt "%PY%" scripts\train_ppo.py --config configs\ppo_espias_largo.yaml || (pause & exit /b 1)
 title 5/9 Entrenando el bot de teoria de juegos
 if not exist %L%\cfr\heads_up.npz "%PY%" scripts\train_cfr.py --iterations 5000000 --workers 5 --out %L%\cfr\heads_up.npz || (pause & exit /b 1)
 title 6/9 Analizando los idiomas de senas
