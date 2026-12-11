@@ -186,7 +186,7 @@ scripts/
 configs/                corridas cortas y largas, controles, semillas, mano a mano, recompensa por partido,
                         explotadores, prueba en CPU y las dos tablas de probabilidad de ganar
 docs/                   demo publicada en GitHub Pages e imágenes del README
-tests/                  221 tests en 21 archivos, también en CI sobre Ubuntu y Windows
+tests/                  242 tests en 23 archivos, también en CI sobre Ubuntu y Windows
 entrenar_todo.bat       corridas largas y todas sus mediciones
 entrenar_principales.bat, entrenar_controles.bat, entrenar_semillas.bat   corridas cortas, controles y cross-play
 entrenar_experimentos.bat                           recompensa por partido, explotadores, señas simultáneas y barrido
