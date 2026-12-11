@@ -143,7 +143,7 @@ def _gain(entry: dict | None) -> str:
     if entry is None:
         return "-"
     lo, hi = entry["ci95"]
-    return f"{_points(entry['diff'])} puntos (entre {_points(lo)} y {_points(hi)})"
+    return f"{_points(entry['diff'])} puntos porcentuales (entre {_points(lo)} y {_points(hi)})"
 
 
 def table(summary: dict) -> str:

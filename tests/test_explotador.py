@@ -217,6 +217,6 @@ def test_exploitability_reports_where_each_exploiter_started_and_how_much_it_gai
     assert lo < 0 < 0.05 < hi
     assert rows["teoria_de_juegos"]["inicio"] is None and rows["teoria_de_juegos"]["subio"] is None
     text = module.table(summary)
-    assert "50,0% (es una copia del rival)" in text and "75,0% (entre" in text and "+5,0 puntos (entre" in text
+    assert "50,0% (es una copia del rival)" in text and "75,0% (entre" in text and "+5,0 puntos porcentuales (entre" in text
     module.plot(summary, tmp_path / "explotabilidad.png")
     assert (tmp_path / "explotabilidad.png").stat().st_size > 0
