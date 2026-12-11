@@ -102,3 +102,27 @@ def test_figuras_de_ablaciones_y_liga(tmp_path):
     assert mod.nombre_liga("heuristico_mudo", 3000, 12000) == "Clásico sin señas"
     assert mod._coma(-0.3) == "0"
     assert mod._coma(-4.6) == "−5"
+
+
+def test_figuras_de_diccionario_y_crossplay_en_castellano_llano(tmp_path):
+    mod = _script("figuras_readme")
+    base = [0.08, 0.08, 0.07, 0.07, 0.28, 0.25, 0.09, 0.02]
+    cond = [[min(1.0, b * (1 + i % 3)) for b in base] for i in range(len(mod.GESTOS))]
+    dic = tmp_path / "diccionario.json"
+    dic.write_text(json.dumps({"p_rasgo_dada_seña": cond, "p_rasgo_base": base}), encoding="utf-8")
+    mod.figura_diccionario(str(dic), tmp_path / "dic.png", "prueba")
+    assert (tmp_path / "dic.png").stat().st_size > 0
+    assert [mod._veces(x) for x in (-2, 0, 3)] == ["÷4", "lo normal", "×8"]
+    corto = tmp_path / "corto.json"
+    corto.write_text(json.dumps({"p_rasgo_dada_seña": cond[:3], "p_rasgo_base": base}), encoding="utf-8")
+    try:
+        mod.figura_diccionario(str(corto), tmp_path / "corto.png", "prueba")
+    except ValueError as error:
+        assert "8 gestos" in str(error)
+    else:
+        raise AssertionError("tendría que haber fallado")
+    agregado = {k: {"p": 0.6, "ci95": [0.58, 0.62]} for k, _ in mod.CROSSPLAY}
+    cruce = tmp_path / "crossplay.json"
+    cruce.write_text(json.dumps({"rival": "heuristic", "agregado": agregado}), encoding="utf-8")
+    mod.figura_crossplay(str(cruce), tmp_path / "cruce.png", "prueba")
+    assert (tmp_path / "cruce.png").stat().st_size > 0
