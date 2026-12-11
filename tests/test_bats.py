@@ -99,3 +99,13 @@ def test_every_training_config_has_a_bat_that_trains_it():
                 trained.add(re.search(r"--config configs/(\S+)", command).group(1))
     configs = {p.name for p in (ROOT / "configs").glob("*.yaml")} - {"ppo_cpu.yaml"}
     assert configs == trained
+
+
+def test_keep_awake_writes_its_heartbeat_next_to_the_file_it_waits_for():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("mantener_despierta", ROOT / "scripts" / "mantener_despierta.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.heartbeat(Path("runs") / "listo_principales.txt", None) == Path("runs") / "despierta.txt"
+    assert module.heartbeat(Path("runs") / "listo.txt", "otra/latido.txt") == Path("otra/latido.txt")
