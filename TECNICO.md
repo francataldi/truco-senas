@@ -151,7 +151,7 @@ python -m pytest -q
 | Demo local con servidor | `python scripts/serve.py --open` |
 | Armar la demo estática para GitHub Pages con las corridas largas, en segundos. Si los diccionarios de `runs_largo/` son de antes del análisis por lugar en la ronda (no tienen el campo `por_posicion`), primero hay que rehacerlos: `analyze_signals.py` reescribe `senas/diccionario.json` y tarda unos minutos por IA. `entrenar_todo.bat` no lo hace solo porque saltea los diccionarios que ya existen | `python scripts/analyze_signals.py --checkpoint runs_largo/parejas_senas/last.pt`<br>`python scripts/analyze_signals.py --checkpoint runs_largo/parejas_espias/last.pt`<br>`python scripts/build_web.py --runs runs_largo --cfr runs_largo/cfr/heads_up.npz` |
 
-Los `.bat` son para Windows y encuentran solos un Python con torch y CUDA (`scripts/buscar_python.bat`). Cada línea es un comando de Python que corre igual en Linux o macOS cambiando `\` por `/`.
+Los `.bat` son para Windows y encuentran solos un Python con torch y CUDA (`scripts/buscar_python.bat`). `demo.bat` y `mantener_despierta.bat` no lo necesitan: si no lo hay, usan el `python` que esté en el PATH. Cada línea es un comando de Python que corre igual en Linux o macOS cambiando `\` por `/`.
 
 ## Qué hay en el repo
 

@@ -87,6 +87,7 @@ def test_training_bats_skip_each_training_once_its_last_checkpoint_exists(name):
 
 def test_keep_awake_closes_by_itself_when_a_training_bat_opens_it():
     lines = _lines("mantener_despierta.bat")
+    assert "if not defined PY set PY=python" in lines
     assert lines[-1] == "if not defined DESPIERTA pause"
 
 
