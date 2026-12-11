@@ -141,10 +141,13 @@ def test_exploiter_configs_play_with_the_rules_of_their_rival(name):
         assert rules == Rules()
 
 
-def _fake_exploiter(base, key, rules, spec, measure):
+def _fake_exploiter(base, key, rules, spec, measure, init="", start=None):
     run = base / f"explotador_{key}"
     run.mkdir(parents=True)
-    (run / "config.json").write_text(json.dumps({"rules": rules.to_dict(), "iterations": 100, "fixed_opponent": spec}), encoding="utf-8")
+    config = {"rules": rules.to_dict(), "iterations": 100, "fixed_opponent": spec, "init_from": init}
+    (run / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    if start is not None:
+        (run / "vs_rival_inicio.json").write_text(json.dumps(start), encoding="utf-8")
     fixed = [{"matches": 100, "win_rate": 0.3 + i / 500, "ci95": [0.2, 0.5]} for i in (50, 100)]
     lines = [{"iteration": i, "vs_heuristic": {"win_rate": 0.5}, "vs_fixed": f} for i, f in zip((50, 100), fixed)]
     (run / "eval.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
@@ -185,3 +188,35 @@ def test_exploitability_summary_reads_comparar_and_evaluate_outputs(tmp_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert list(module._smooth(np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]), 5)) == [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
+
+
+def test_exploitability_reports_where_each_exploiter_started_and_how_much_it_gained(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("explotabilidad", ROOT / "scripts" / "explotabilidad.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    base = tmp_path / "runs_experimentos"
+    copy = {"b": "ppo:runs_largo\\duelo\\last.pt", "rules": HU.to_dict(), "duplicado": True, "matches": 200, "win_rate": 0.55}
+    _fake_exploiter(base, "duelo", HU, "ppo:runs_largo/duelo/last.pt", copy, init="runs_largo/duelo/last.pt")
+    final = {"a": "ppo:x", "b": "heuristic", "rules": PAREJAS.to_dict(), "duplicado": True, "partidos": 400, "gana_a": 0.8}
+    start = {**final, "a": "ppo:runs_largo\\parejas_senas\\last.pt", "gana_a": 0.75}
+    _fake_exploiter(base, "clasico", PAREJAS, "heuristic", final, init="runs_largo/parejas_senas/last.pt", start=start)
+    cfr = {"b": "cfr:x.npz", "rules": HU.to_dict(), "duplicado": True, "matches": 200, "win_rate": 0.6}
+    _fake_exploiter(base, "teoria_de_juegos", HU, "cfr:x.npz", cfr, init="runs_largo/duelo/last.pt")
+    summary = module.gather(sorted(base.glob("explotador_*")), "vs_rival.json")
+    rows = {r["clave"]: r for r in summary["explotadores"]}
+    duelo = rows["duelo"]
+    assert duelo["inicio"]["fuente"] == "copia del rival" and duelo["inicio"]["tasa"] == 0.5
+    assert duelo["subio"]["diff"] == pytest.approx(0.05)
+    assert duelo["subio"]["ci95"] == pytest.approx([duelo["final"]["ci95"][0] - 0.5, duelo["final"]["ci95"][1] - 0.5], abs=1e-4)
+    clasico = rows["clasico"]
+    assert clasico["inicio"]["fuente"] == "medido" and clasico["inicio"]["jugador_coincide"]
+    assert clasico["subio"]["diff"] == pytest.approx(0.05)
+    lo, hi = clasico["subio"]["ci95"]
+    assert lo < 0 < 0.05 < hi
+    assert rows["teoria_de_juegos"]["inicio"] is None and rows["teoria_de_juegos"]["subio"] is None
+    text = module.table(summary)
+    assert "50,0% (es una copia del rival)" in text and "75,0% (entre" in text and "+5,0 puntos (entre" in text
+    module.plot(summary, tmp_path / "explotabilidad.png")
+    assert (tmp_path / "explotabilidad.png").stat().st_size > 0

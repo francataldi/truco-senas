@@ -44,13 +44,15 @@ title 10/21 Explotador de la IA con espias
 if not exist %X%\explotador_espias\iter_001800.pt "%PY%" scripts\train_ppo.py --config configs\explotador_espias.yaml || (pause & exit /b 1)
 title 11/21 Explotador del jugador clasico
 if not exist %X%\explotador_clasico\iter_001800.pt "%PY%" scripts\train_ppo.py --config configs\explotador_clasico.yaml || (pause & exit /b 1)
-title 12/21 Midiendo cada explotador contra su rival con partidos duplicados
+title 12/21 Midiendo cada explotador contra su rival y desde donde arranco
 if not exist %X%\explotador_duelo\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_duelo\last.pt --b ppo:%L%\duelo\last.pt --players 2 --matches 2000 --workers 5 --json %X%\explotador_duelo\vs_rival.json || (pause & exit /b 1)
 if not exist %X%\explotador_teoria_de_juegos\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_teoria_de_juegos\last.pt --b cfr:%L%\cfr\heads_up.npz --players 2 --matches 2000 --workers 5 --json %X%\explotador_teoria_de_juegos\vs_rival.json || (pause & exit /b 1)
 if not exist %X%\explotador_senas\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_senas\last.pt --b ppo:%L%\parejas_senas\last.pt --matches 2000 --workers 5 --json %X%\explotador_senas\vs_rival.json || (pause & exit /b 1)
 if not exist %X%\explotador_sin_senas\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_sin_senas\last.pt --b ppo:%L%\parejas_sin_senas\last.pt --no-signals --matches 2000 --workers 5 --json %X%\explotador_sin_senas\vs_rival.json || (pause & exit /b 1)
 if not exist %X%\explotador_espias\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_espias\last.pt --b ppo:%L%\parejas_espias\last.pt --spy 0.5 --matches 2000 --workers 5 --json %X%\explotador_espias\vs_rival.json || (pause & exit /b 1)
 if not exist %X%\explotador_clasico\vs_rival.json "%PY%" scripts\comparar.py --a ppo:%X%\explotador_clasico\last.pt --b heuristic --matches 2000 --workers 5 --json %X%\explotador_clasico\vs_rival.json || (pause & exit /b 1)
+if not exist %X%\explotador_teoria_de_juegos\vs_rival_inicio.json "%PY%" scripts\comparar.py --a ppo:%L%\duelo\last.pt --b cfr:%L%\cfr\heads_up.npz --players 2 --matches 2000 --workers 5 --json %X%\explotador_teoria_de_juegos\vs_rival_inicio.json || (pause & exit /b 1)
+if not exist %X%\explotador_clasico\vs_rival_inicio.json "%PY%" scripts\comparar.py --a ppo:%L%\parejas_senas\last.pt --b heuristic --matches 2000 --workers 5 --json %X%\explotador_clasico\vs_rival_inicio.json || (pause & exit /b 1)
 
 title 13/21 Senas simultaneas, 3 semillas
 if not exist %B%\simultaneas_0.2\seed_2\iter_000800.pt "%PY%" scripts\train_seeds.py --config configs\ppo_semillas.yaml --seeds 0 1 2 --spy 0.2 --simultaneas --out %B%\simultaneas_0.2\seed_{seed} || (pause & exit /b 1)
