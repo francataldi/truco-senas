@@ -116,6 +116,8 @@ python scripts/comparar.py --a ppo:runs_largo/parejas_espias/last.pt --b ppo:run
 python scripts/comparar.py --a ppo:runs_largo/parejas_senas/last.pt --b ppo:runs_largo/parejas_senas/last.pt --matches 1000 --workers 2 --ruido '{"partner_a": true, "dist_a": [0.1359, 0.2149, 0.1141, 0.1319, 0.0876, 0.039, 0.2399, 0.0367]}' --json runs_largo/comparaciones/senas_sin_entenderse.json
 python scripts/figuras_readme.py ablaciones --json runs_largo/ablaciones/parejas_senas/ablaciones.json runs_largo/ablaciones/parejas_espias/ablaciones.json --nombres "IA con señas" "IA con espías" --out docs/img/ablaciones.png
 python scripts/figuras_readme.py liga --json runs_largo/liga/liga.json --out docs/img/liga.png
+python scripts/figuras_readme.py crossplay --json runs/crossplay/crossplay.json --out docs/img/crossplay_crossplay.png
+python scripts/figuras_readme.py diccionario --json runs_experimentos/parejas_sin_sesgos/senas/diccionario.json --titulo "Qué anuncia cada gesto · pareja sin ninguna de las dos ayudas" --out docs/img/diccionario_parejas_sin_sesgos.png
 python scripts/figura_fuentes.py --json runs_largo/comparaciones/senas_vs_clasico.json runs_largo/comparaciones/sin_senas_vs_clasico.json runs_largo/comparaciones/espias_vs_clasico.json --nombres "IA con señas" "IA sin señas" "IA con espías" --titulo "De dónde sacan los puntos las IA contra el jugador clásico" --out docs/img/fuentes_vs_clasico.png
 python scripts/figura_fuentes.py --json runs_largo/comparaciones/duelo_vs_clasico.json runs_largo/comparaciones/teoria_de_juegos_vs_clasico.json --nombres "IA de mano a mano" "Bot de teoría de juegos" --titulo "Mano a mano contra el jugador clásico" --out docs/img/fuentes_mano_a_mano.png
 ```
