@@ -308,7 +308,7 @@ We ran a league: six team AIs (the three long-run ones and their short versions)
 
 ## Not tested yet
 
-Besides the match-level reward from finding 7, three experiments are ready but have not been run, so they have no results: **simultaneous signals** (nobody sees any signal until the round ends, to measure how much the conversation is worth), a **spying sweep** (opponents catching from 0% to 75% of the signals) and **exploitability** (how much a best-response opponent trained specifically against each frozen AI can win from it). They are described in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad) (in Spanish).
+Besides the match-level reward from finding 7, three experiments are ready but have not been run, so they have no results: **simultaneous signals** (nobody sees any signal until the round ends, to measure how much the conversation is worth), a **spying sweep** (opponents catching from 0% to 75% of the signals) and **exploitability** (how much an opponent trained specifically against each frozen AI can win from it). They are described in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad) (in Spanish).
 
 ## How to play the demo
 
