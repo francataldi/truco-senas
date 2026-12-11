@@ -23,6 +23,30 @@ def write_csv(path: Path, rows: list[dict], fields: tuple[str, ...]) -> None:
         writer.writerows(rows)
 
 
+def _root(spec: str) -> str:
+    parts = Path(spec.partition(":")[2].replace("\\", "/")).parts
+    return parts[0] if len(parts) > 1 else spec
+
+
+def unique_entrants(entrants: list[Entrant]) -> tuple[list[Entrant], list[tuple[str, str]]]:
+    specs: set[str] = set()
+    unique: dict[str, Entrant] = {}
+    renamed = []
+    for e in entrants:
+        key = e.spec.replace("\\", "/")
+        if key in specs:
+            continue
+        specs.add(key)
+        name, copy = e.name, 1
+        while name in unique:
+            copy += 1
+            name = f"{e.name} [{_root(e.spec)}]" if copy == 2 else f"{e.name} [{_root(e.spec)} {copy}]"
+        if name != e.name:
+            renamed.append((e.name, name))
+        unique[name] = Entrant(name, e.spec)
+    return list(unique.values()), renamed
+
+
 def collect_entrants(args, rules: Rules) -> list[Entrant]:
     baselines = args.baselines
     if baselines is None:
@@ -33,16 +57,17 @@ def collect_entrants(args, rules: Rules) -> list[Entrant]:
             spec = f"ppo:{path.as_posix()}"
             entrants.append(Entrant(spec_label(spec), spec))
     entrants += [Entrant(spec_label(b), b) for b in baselines]
-    unique: dict[str, Entrant] = {}
+    kept = []
     for e in entrants:
-        if e.name in unique:
-            continue
         ok, reason = compatible(e.spec, rules)
         if not ok:
             print(f"salteo {e.name}: {reason}", flush=True)
             continue
-        unique[e.name] = e
-    return list(unique.values())
+        kept.append(e)
+    unique, renamed = unique_entrants(kept)
+    for old, new in renamed:
+        print(f"{old} ya estaba con otro modelo: a este lo llamo {new}", flush=True)
+    return unique
 
 
 def main() -> None:

@@ -99,7 +99,7 @@ y como la seña del segundo no dice nada de la mano del pie, coincide con lo que
 Lo que falta medir con las corridas largas:
 
 - El cross-play entre semillas y los tres controles sin ayudas se entrenaron solo cortos.
-- En la liga 1 contra 1, la IA de mano a mano corta y el MCCFR corto no entraron: `league.py` los identifica por nombre (`duelo@final`, `cfr_heads_up`) y quedan pisados por los largos. La comparación larga contra corta está en `*_largo_vs_corto.json`.
+- En la liga 1 contra 1 publicada, la IA de mano a mano corta y el MCCFR corto no entraron: `league.py` los identificaba por nombre (`duelo@final`, `cfr_heads_up`) y quedaban pisados por los largos. Ya no los pisa (al segundo modelo con el mismo nombre lo llama `duelo@final [runs]`), pero hay que volver a correr esa liga: borrar `runs_largo/liga_mano_a_mano/` y abrir `entrenar_todo.bat`, que saltea todo lo que ya tiene su archivo. Mientras tanto, la comparación larga contra corta está en `*_largo_vs_corto.json`.
 - Por qué la pareja con espías no aprende a hacer un gesto fijo, si hacerlo no le cuesta partidos (señalar −3 pts, IC −6 a 0).
 
 ## Reproducirlo
