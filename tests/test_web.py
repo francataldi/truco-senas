@@ -188,3 +188,15 @@ def test_build_web_bundle_runs_without_torch(checkpoints, tmp_path):
     proc = subprocess.run([sys.executable, "-c", code], cwd=app, capture_output=True, text=True, timeout=300)
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout.strip().splitlines()[-1]) == [200, 201, 200]
+
+
+def test_shared_demo_links_show_a_preview_with_an_image_that_exists():
+    import re
+
+    for page in (ROOT / "truco" / "web" / "index.html", ROOT / "docs" / "index.html"):
+        html = page.read_text(encoding="utf-8")
+        tags = dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[\w:]+)" content="([^"]*)">', html))
+        assert tags["og:title"] and tags["og:description"] and tags["twitter:card"] == "summary_large_image"
+        url = tags["og:url"]
+        assert tags["og:image"].startswith(url)
+        assert (ROOT / "docs" / tags["og:image"].removeprefix(url)).is_file()
