@@ -253,7 +253,7 @@ python scripts/comparar.py --a ppo:runs_experimentos/partido/parejas_partido/las
 python scripts/medir_finales.py --agente ppo:runs_experimentos/partido/parejas_partido/last.pt --rival ppo:runs_largo/parejas_senas/last.pt --tabla configs/probabilidad_ganar_parejas.json --workers 5 --json runs_experimentos/partido/parejas_partido/finales_vs_original.json
 ```
 
-Las dos últimas líneas se repiten para los otros tres modelos (en mano a mano, con `--players 2` en `comparar.py` y la tabla de mano a mano). `--conteos` guarda las manos simuladas: si el archivo existe, el script rehace la tabla sin volver a jugar.
+Las dos últimas líneas se repiten para los otros tres modelos (en mano a mano, con `--players 2` en `comparar.py` y la tabla de mano a mano). Con todo eso medido, `python scripts/resumen_partido.py` junta los resultados en `runs_experimentos/partido/resumen.md`, ya escritos para pegar acá: cada tasa con su intervalo, la diferencia entre la entrenada por partido y su control en puntos porcentuales, y el aviso de que cada condición es una sola semilla. `entrenar_experimentos.bat` lo corre al final del paso 5. `--conteos` guarda las manos simuladas: si el archivo existe, el script rehace la tabla sin volver a jugar.
 
 **Los finales de partido de los modelos de hoy, medidos.** `medir_finales.py` juega cada bot contra sí mismo desde marcadores fijos, con 20.000 manos sueltas y 5.000 partidos por marcador. Se mira al equipo del primer número del marcador: el que va abajo o empatado, salvo en "va 29, el rival 10", que va arriba. En los empates se cuentan los dos equipos. Las decisiones se cuentan en la primera mano desde el marcador. Entre paréntesis va el intervalo de Wilson al 95%.
 

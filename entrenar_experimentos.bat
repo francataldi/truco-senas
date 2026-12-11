@@ -31,6 +31,7 @@ if not exist %E%\parejas_partido\finales_vs_original.json "%PY%" scripts\medir_f
 if not exist %E%\parejas_puntos\finales_vs_original.json "%PY%" scripts\medir_finales.py --agente ppo:%E%\parejas_puntos\last.pt --rival ppo:%L%\parejas_senas\last.pt --tabla configs\probabilidad_ganar_parejas.json --manos 20000 --partidos 5000 --workers 5 --json %E%\parejas_puntos\finales_vs_original.json || (pause & exit /b 1)
 if not exist %E%\duelo_partido\finales_vs_original.json "%PY%" scripts\medir_finales.py --agente ppo:%E%\duelo_partido\last.pt --rival ppo:%L%\duelo\last.pt --tabla configs\probabilidad_ganar_mano_a_mano.json --manos 20000 --partidos 5000 --workers 5 --json %E%\duelo_partido\finales_vs_original.json || (pause & exit /b 1)
 if not exist %E%\duelo_puntos\finales_vs_original.json "%PY%" scripts\medir_finales.py --agente ppo:%E%\duelo_puntos\last.pt --rival ppo:%L%\duelo\last.pt --tabla configs\probabilidad_ganar_mano_a_mano.json --manos 20000 --partidos 5000 --workers 5 --json %E%\duelo_puntos\finales_vs_original.json || (pause & exit /b 1)
+if not exist %E%\resumen.md "%PY%" scripts\resumen_partido.py --base %E% || (pause & exit /b 1)
 
 title 6/21 Explotador de la IA de mano a mano
 if not exist %X%\explotador_duelo\iter_003000.pt "%PY%" scripts\train_ppo.py --config configs\explotador_duelo.yaml || (pause & exit /b 1)
