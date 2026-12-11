@@ -136,7 +136,7 @@ def figura_crossplay(archivo: str, out: str | Path, titulo: str) -> None:
 def _veces(x: float) -> str:
     if x == 0:
         return "lo normal"
-    return f"×{2 ** x:.0f}" if x > 0 else f"÷{2 ** -x:.0f}"
+    return f"×{2**x:.0f}" if x > 0 else f"÷{2**-x:.0f}"
 
 
 def figura_diccionario(archivo: str, out: str | Path, titulo: str) -> None:
