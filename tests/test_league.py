@@ -188,3 +188,24 @@ def test_league_script_writes_outputs(tiny_agents):
     summary = json.loads((out / "liga.json").read_text(encoding="utf-8"))
     assert set(summary["nombres"]) == {"corrida@10", "muda@10", "heuristico", "random"}
     assert (out / "ratings.csv").read_text(encoding="utf-8").startswith("nombre,spec,rating,elo")
+
+
+def test_league_script_keeps_two_models_with_the_same_name():
+    import importlib.util
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "league.py"
+    spec = importlib.util.spec_from_file_location("liga", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    entrants = [
+        parse_entrant("ppo:runs_largo/duelo/last.pt"),
+        parse_entrant("ppo:runs/duelo/last.pt"),
+        parse_entrant("cfr:runs_largo/cfr/heads_up.npz"),
+        parse_entrant("cfr:runs/cfr/heads_up.npz"),
+        Entrant("cfr_heads_up", "cfr:runs\\cfr\\heads_up.npz"),
+        parse_entrant("heuristic"),
+    ]
+    unique, renamed = module.unique_entrants(entrants)
+    assert [e.name for e in unique] == ["duelo@final", "duelo@final [runs]", "cfr_heads_up", "cfr_heads_up [runs]", "heuristico"]
+    assert [e.spec for e in unique][:2] == ["ppo:runs_largo/duelo/last.pt", "ppo:runs/duelo/last.pt"]
+    assert renamed == [("duelo@final", "duelo@final [runs]"), ("cfr_heads_up", "cfr_heads_up [runs]")]

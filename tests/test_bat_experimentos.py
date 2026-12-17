@@ -88,3 +88,16 @@ def test_experiments_bat_runs_exploiters_first_and_analyses_last():
     assert commands[-2].startswith("scripts/barrido_espias.py") and commands[-1].startswith("scripts/explotabilidad.py")
     last_train = max(i for i, c in enumerate(commands) if "train_" in c)
     assert all("train_" not in c for c in commands[last_train + 1 :])
+
+
+def test_experiments_bat_measures_where_each_exploiter_started_with_the_same_deals():
+    steps = dict(_steps())
+    for config in sorted((ROOT / "configs").glob("explotador_*.yaml")):
+        cfg = TrainConfig.from_yaml(config)
+        final = steps[f"{cfg.out_dir}/vs_rival.json"]
+        start = steps.get(f"{cfg.out_dir}/vs_rival_inicio.json")
+        if cfg.fixed_opponent == f"ppo:{cfg.init_from}":
+            assert start is None, config.name
+            continue
+        assert start is not None, config.name
+        assert start.split("--json")[0] == final.split("--json")[0].replace(f"ppo:{cfg.out_dir}/last.pt", f"ppo:{cfg.init_from}")

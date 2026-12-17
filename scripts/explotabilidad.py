@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.stats import wilson_interval
+from agents.stats import difference_summary, wilson_interval
 from truco.rules import Rules
 
 NOMBRES = {
@@ -19,6 +19,7 @@ NOMBRES = {
     "clasico": "Jugador clásico",
 }
 VENTANA = 5
+INICIO = "vs_rival_inicio.json"
 
 
 def _key(run: Path) -> str:
@@ -44,7 +45,7 @@ def read_curve(run: Path) -> list[dict]:
     return rows
 
 
-def read_measure(path: Path, config: dict) -> dict | None:
+def read_measure(path: Path, config: dict, player: str | None = None) -> dict | None:
     if not path.exists():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -54,22 +55,49 @@ def read_measure(path: Path, config: dict) -> dict | None:
     else:
         rate, matches = data["win_rate"], data["matches"]
         diff = {"diff": data.get("point_diff_per_hand"), "ci95": data.get("point_diff_ci95")}
-    lo, hi = wilson_interval(round(rate * matches), matches)
-    return {
+    wins = round(rate * matches)
+    lo, hi = wilson_interval(wins, matches)
+    measure = {
         "tasa": rate,
         "ci95": [round(lo, 4), round(hi, 4)],
         "partidos": matches,
+        "ganados": wins,
         "duplicado": bool(data.get("duplicado")),
         "diferencia_por_mano": diff,
         "reglas_coinciden": Rules.from_dict(data["rules"]) == Rules.from_dict(config["rules"]),
         "rival_coincide": _spec(data.get("b")) == _spec(config.get("fixed_opponent")),
     }
+    if player is not None:
+        measure["jugador_coincide"] = _spec(data.get("a")) == _spec(player)
+    return measure
+
+
+def read_start(run: Path, config: dict) -> dict | None:
+    start = _spec(config.get("init_from"))
+    rival = _spec(config.get("fixed_opponent"))
+    measured = read_measure(run / INICIO, config, f"ppo:{start}" if start else None)
+    if measured is not None:
+        return {**measured, "fuente": "medido"}
+    if start and rival == f"ppo:{start}":
+        return {"tasa": 0.5, "ci95": [0.5, 0.5], "partidos": None, "fuente": "copia del rival"}
+    return None
+
+
+def gain(start: dict | None, final: dict | None) -> dict | None:
+    if start is None or final is None:
+        return None
+    if start["partidos"] is None:
+        lo, hi = final["ci95"]
+        return {"diff": round(final["tasa"] - start["tasa"], 4), "ci95": [round(lo - start["tasa"], 4), round(hi - start["tasa"], 4)]}
+    return difference_summary(final["ganados"], final["partidos"], start["ganados"], start["partidos"])
 
 
 def summarize_run(run: Path, measure: str) -> dict:
     config = json.loads((run / "config.json").read_text(encoding="utf-8"))
     curve = read_curve(run)
     iterations = int(config["iterations"])
+    start = read_start(run, config)
+    final = read_measure(run / measure, config)
     return {
         "clave": _key(run),
         "rival": NOMBRES.get(_key(run), _key(run)),
@@ -78,7 +106,9 @@ def summarize_run(run: Path, measure: str) -> dict:
         "iteraciones": iterations,
         "terminado": (run / f"iter_{iterations:06d}.pt").exists(),
         "curva": curve,
-        "final": read_measure(run / measure, config),
+        "inicio": start,
+        "final": final,
+        "subio": gain(start, final),
     }
 
 
@@ -93,20 +123,37 @@ def _pct(x: float) -> str:
     return f"{100 * x:.1f}%".replace(".", ",")
 
 
+def _rate(measure: dict | None) -> str:
+    if measure is None:
+        return "sin medir"
+    if measure["partidos"] is None:
+        return f"{_pct(measure['tasa'])} (es una copia del rival)"
+    lo, hi = measure["ci95"]
+    text = f"{_pct(measure['tasa'])} (entre {_pct(lo)} y {_pct(hi)})"
+    if not (measure["reglas_coinciden"] and measure["rival_coincide"] and measure.get("jugador_coincide", True)):
+        text += " (otras reglas, rival o jugador)"
+    return text
+
+
+def _points(x: float) -> str:
+    return f"{100 * x:+.1f}".replace(".", ",").replace("-", "−")
+
+
+def _gain(entry: dict | None) -> str:
+    if entry is None:
+        return "-"
+    lo, hi = entry["ci95"]
+    return f"{_points(entry['diff'])} puntos porcentuales (entre {_points(lo)} y {_points(hi)})"
+
+
 def table(summary: dict) -> str:
-    lines = ["| Rival | Gana el explotador | Partidos | Iteraciones |", "|---|---|---|---|"]
+    lines = ["| Rival | Arranca en | Gana el explotador | Cuánto subió | Partidos | Iteraciones |", "|---|---|---|---|---|---|"]
     for row in summary["explotadores"]:
         final = row["final"]
-        if final is None:
-            rate, matches = "sin medir", "-"
-        else:
-            lo, hi = final["ci95"]
-            rate = f"{_pct(final['tasa'])} (entre {_pct(lo)} y {_pct(hi)})"
-            matches = str(final["partidos"])
-            if not (final["reglas_coinciden"] and final["rival_coincide"]):
-                rate += " (otras reglas o rival)"
+        matches = "-" if final is None else str(final["partidos"])
         done = row["curva"][-1]["iteracion"] if row["curva"] else 0
-        lines.append(f"| {row['rival']} | {rate} | {matches} | {done} de {row['iteraciones']} |")
+        cells = [row["rival"], _rate(row.get("inicio")), _rate(final), _gain(row.get("subio")), matches, f"{done} de {row['iteraciones']}"]
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -130,6 +177,9 @@ def plot(summary: dict, path: Path) -> None:
             continue
         x = np.array([c["iteracion"] for c in row["curva"]], dtype=float)
         y = _smooth(np.array([c["tasa"] for c in row["curva"]], dtype=float), VENTANA)
+        if row.get("inicio") is not None:
+            x = np.concatenate([[0.0], x])
+            y = np.concatenate([[row["inicio"]["tasa"]], y])
         left.plot(x, 100 * y, color=series_color(i), label=row["rival"], marker="o" if len(x) == 1 else None)
     left.set_ylim(0, 100)
     left.set_title("Mientras entrena (media de 5 evaluaciones)", loc="left")
@@ -145,13 +195,15 @@ def plot(summary: dict, path: Path) -> None:
         lo, hi = 100 * final["ci95"][0], 100 * final["ci95"][1]
         right.plot([lo, hi], [yi, yi], color=BLUE, linewidth=1.8)
         right.plot([100 * final["tasa"]], [yi], "o", color=BLUE, markersize=6, markeredgecolor=SURFACE, markeredgewidth=1.5)
+        if row.get("inicio") is not None:
+            right.plot([100 * row["inicio"]["tasa"]], [yi], "o", color=MUTED, markersize=6, markerfacecolor="none", markeredgewidth=1.5)
         right.annotate(_pct(final["tasa"]), (hi, yi), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8, color=INK_SECONDARY)
     right.set_yticks(y, [row["rival"] for row in measured])
     right.grid(axis="y", visible=False)
     right.set_xlim(0, 105)
     right.set_ylim(-0.6, max(len(measured), 1) - 0.4)
     right.annotate("50% = parejo", (50, max(len(measured), 1) - 0.4), xytext=(4, -10), textcoords="offset points", fontsize=8, color=MUTED)
-    right.set_title("Al terminar (partidos duplicados, intervalo del 95%)", loc="left")
+    right.set_title("Al terminar (partidos duplicados, intervalo del 95%)\ncírculo vacío: dónde arrancó", loc="left")
     right.set_xlabel("Partidos que gana el explotador (%)")
     if not measured:
         right.text(0.5, 0.5, "Todavía no hay mediciones finales", transform=right.transAxes, ha="center", va="center", color=INK_SECONDARY)

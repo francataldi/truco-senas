@@ -15,10 +15,14 @@ def finished(done: Path, start: float) -> bool:
     return done.exists() and done.stat().st_mtime > start
 
 
+def heartbeat(done: Path, latido: str | None) -> Path:
+    return Path(latido) if latido else done.with_name("despierta.txt")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--hasta", default="runs_experimentos/reporte/resumen.json")
-    parser.add_argument("--latido", default="runs_experimentos/despierta.txt")
+    parser.add_argument("--latido", default=None)
     parser.add_argument("--horas", type=float, default=30.0)
     parser.add_argument("--cada", type=float, default=60.0)
     args = parser.parse_args()
@@ -26,7 +30,7 @@ def main() -> None:
         sys.exit("Solo hace falta en Windows.")
     kernel = ctypes.windll.kernel32
     done = Path(args.hasta)
-    beat = Path(args.latido)
+    beat = heartbeat(done, args.latido)
     beat.parent.mkdir(parents=True, exist_ok=True)
     start = time.time()
     limit = start + args.horas * 3600

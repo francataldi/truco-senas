@@ -14,6 +14,22 @@ ABLACIONES = (
     ("valor_espiar_rivales", "Espiar:\nnunca ve las señas rivales"),
     ("costo_rivales_mezclados", "Creerle a lo espiado:\nve las señas rivales cambiadas"),
 )
+GESTOS = ("cejas", "guiño", "boca a la derecha", "boca a la izquierda", "labio mordido", "lengua afuera", "ojos cerrados", "beso")
+RASGOS = (
+    "ancho\nde espada",
+    "ancho\nde basto",
+    "siete\nde espada",
+    "siete\nde oro",
+    "algún\ntres",
+    "27 o más\nde envido",
+    "30 o más\nde envido",
+    "dos de las\ncuatro bravas",
+)
+CROSSPLAY = (
+    ("self_play", "Con su compañero de siempre"),
+    ("cross_play", "Con un compañero de otra pareja"),
+    ("self_play_mezclado", "Con su compañero de siempre,\npero sus señas mezcladas al azar"),
+)
 NOMBRES_LIGA = {
     "parejas_senas": "IA con señas",
     "parejas_sin_senas": "IA sin señas",
@@ -97,6 +113,62 @@ def figura_liga(archivo: str, out: str | Path, titulo: str, cortas: int, largas:
     )
 
 
+def figura_crossplay(archivo: str, out: str | Path, titulo: str) -> None:
+    from agents.plots import plot_intervals
+
+    datos = json.loads(Path(archivo).read_text(encoding="utf-8"))
+    agregado = datos["agregado"]
+    rival = "al jugador clásico" if datos.get("rival", "heuristic") == "heuristic" else f"a {datos['rival']}"
+    filas = [(agregado[k], texto) for k, texto in CROSSPLAY if agregado.get(k)]
+    plot_intervals(
+        [texto for _, texto in filas],
+        [100 * f["p"] for f, _ in filas],
+        [100 * f["ci95"][0] for f, _ in filas],
+        [100 * f["ci95"][1] for f, _ in filas],
+        out,
+        titulo,
+        f"Partidos de cada 100 que le gana {rival} (entre corchetes, el margen de error)",
+        reference=50.0,
+        fmt="{:.0f}",
+    )
+
+
+def _veces(x: float) -> str:
+    if x == 0:
+        return "lo normal"
+    return f"×{2**x:.0f}" if x > 0 else f"÷{2**-x:.0f}"
+
+
+def figura_diccionario(archivo: str, out: str | Path, titulo: str) -> None:
+    from agents.plots import INK, _save, diverging_cmap, pyplot
+
+    plt = pyplot()
+    datos = json.loads(Path(archivo).read_text(encoding="utf-8"))
+    cond = np.array(datos["p_rasgo_dada_seña"])
+    base = np.array(datos["p_rasgo_base"])
+    if cond.shape != (len(GESTOS), len(RASGOS)):
+        raise ValueError(f"se esperaban {len(GESTOS)} gestos y {len(RASGOS)} rasgos, llegó {cond.shape}")
+    escala = np.log2(np.maximum(cond, 1e-3) / np.maximum(base, 1e-9))
+    fig, ax = plt.subplots(figsize=(11.5, 6))
+    im = ax.imshow(escala, cmap=diverging_cmap(), vmin=-3, vmax=3, aspect="auto")
+    ax.set_xticks(range(len(RASGOS)), [f"{r}\n(normal: {_coma(100 * b)}%)" for r, b in zip(RASGOS, base)], fontsize=8)
+    ax.set_yticks(range(len(GESTOS)), GESTOS)
+    ax.grid(False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    for i in range(cond.shape[0]):
+        for j in range(cond.shape[1]):
+            color = "#ffffff" if abs(escala[i, j]) > 1.8 else INK
+            ax.text(j, i, f"{_coma(100 * cond[i, j])}%", ha="center", va="center", fontsize=8, color=color)
+    marcas = [-3, -2, -1, 0, 1, 2, 3]
+    barra = fig.colorbar(im, ax=ax, ticks=marcas)
+    barra.ax.set_yticklabels([_veces(m) for m in marcas])
+    barra.set_label("Cuántas veces más (×) o menos (÷) seguido que lo normal")
+    barra.outline.set_visible(False)
+    ax.set_title(f"{titulo}\nCada casilla: de las manos en que hizo ese gesto, en qué porcentaje tenía ese rasgo", loc="left")
+    _save(fig, out)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="figura", required=True)
@@ -111,13 +183,25 @@ def main() -> None:
     lig.add_argument("--cortas", type=int, default=3000)
     lig.add_argument("--largas", type=int, default=12000)
     lig.add_argument("--out", required=True)
+    dic = sub.add_parser("diccionario")
+    dic.add_argument("--json", required=True)
+    dic.add_argument("--titulo", default="Qué anuncia cada gesto")
+    dic.add_argument("--out", required=True)
+    cro = sub.add_parser("crossplay")
+    cro.add_argument("--json", required=True)
+    cro.add_argument("--titulo", default="¿Se entienden con un compañero de otra pareja?")
+    cro.add_argument("--out", required=True)
     args = parser.parse_args()
     if args.figura == "ablaciones":
         if len(args.json) != len(args.nombres):
             parser.error("hace falta un nombre por cada json")
         figura_ablaciones(args.json, args.nombres, args.out, args.titulo)
-    else:
+    elif args.figura == "liga":
         figura_liga(args.json, args.out, args.titulo, args.cortas, args.largas)
+    elif args.figura == "crossplay":
+        figura_crossplay(args.json, args.out, args.titulo)
+    else:
+        figura_diccionario(args.json, args.out, args.titulo)
 
 
 if __name__ == "__main__":
