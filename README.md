@@ -28,7 +28,7 @@
 - Cuando los rivales podían espiar, **dos de los cuatro se callaron y el último aprendió a hablar en clave**: su gesto solo se entiende si se vio antes el de su compañero.
 - Al jugador clásico le ganan sobre todo **apretándolo**: cantan seguido, a veces mintiendo, y el clásico se achica. Mano a mano, otra red neuronal le gana **83 de cada 100 partidos**.
 - Entrenarlas **cuatro veces más casi no cambió nada**: la versión larga le gana a la corta el 51% de las veces, un empate.
-- **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. El experimento para enseñarle a cerrar partidos está preparado, pero todavía no se corrió.
+- **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. Probamos premiarla por ganar el partido en vez de por los puntos: rechaza bastante menos (30 de cada 100), pero no gana más partidos.
 
 ## Si nunca oíste hablar de inteligencia artificial
 
@@ -222,7 +222,16 @@ No es que ignore el marcador del todo. A 29 iguales casi nunca rechaza el truco,
 
 Una explicación probable es el premio: en puntos, no querer un truco con una mano mala es buen negocio, porque perdés 1 en vez de arriesgar 2. En el partido, yendo 27 a 29, ese punto es el último.
 
-**El arreglo está preparado y todavía no se corrió.** La idea es cambiar el premio: en vez de los puntos de la mano, la IA cobraría cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, las dos versiones arrancan del mismo modelo largo y entrenan 2.000 vueltas más con la misma semilla: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Si la primera gana más partidos que el control, el mérito es del premio y no de haber entrenado más. Lo mismo está preparado para la IA de mano a mano. Las configuraciones y los comandos ya están en el repo, pero **todavía no hay resultados**. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
+**Probamos arreglarlo, y salió a medias.** Cambiamos el premio: en vez de los puntos de la mano, la IA cobra cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, dos versiones arrancaron del mismo modelo largo y entrenaron 2.000 vueltas más con la misma semilla: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Hicimos lo mismo con la IA de mano a mano.
+
+| IA con señas | Premio por partido | Control por puntos |
+|---|---|---|
+| No quiere el truco yendo 27 a 29 | **30,1%** (entre 29,1% y 31,1%) | 43,0% (entre 41,9% y 44,1%) |
+| Gana el partido desde 27 a 29, contra la original | 19,9% (entre 18,8% y 21,1%) | 18,9% (entre 17,9% y 20,0%) |
+| Gana contra el jugador clásico | 73,0% (entre 71,0% y 74,9%) | 75,8% (entre 73,9% y 77,6%) |
+| Una contra la otra | 49,9% (entre 47,7% y 52,0%) | el resto |
+
+La conducta cambió como esperábamos, pero **no se tradujo en ganar más partidos**: una contra la otra empatan, y desde 27 a 29 la diferencia entra en el azar. En mano a mano la del premio nuevo le gana a su control el 52,3% (entre 50,1% y 54,5%), una ventaja mínima. Es una sola corrida de cada una, así que parte de estas diferencias puede ser azar del entrenamiento. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
 
 ## Por qué cada bot le gana al otro
 
@@ -304,9 +313,19 @@ Cara a cara, la red le gana a la tabla el **54%** de las veces (entre 52% y 56%)
 
 Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versiones cortas) jugaron 400 partidos contra cada una de las otras, contra el clásico, el clásico sin señas y el jugador al azar. El puntaje es un **Elo**, como en el ajedrez: 200 puntos de diferencia es ganar unas 3 de cada 4 partidas. Con el clásico en 0, las seis IA quedan entre +139 y +177: las tres largas entre +157 y +177, un poco arriba de sus versiones cortas (+139 a +154), aunque los márgenes se pisan. El clásico sin señas queda en −84 (entre −101 y −67) y el jugador al azar, en −323 (entre −350 y −302). En la liga de mano a mano, la IA de mano a mano queda en +188 (entre +161 y +218) y el bot de teoría de juegos, en +152 (entre +124 y +180).
 
-## Lo que todavía no probamos
+## Tres experimentos más
 
-Además del premio por partido de la conclusión 7, hay tres experimentos preparados que todavía no se corrieron, así que no tienen resultados: **señas simultáneas** (que nadie vea ninguna seña hasta que termine la ronda, para medir cuánto vale la conversación), un **barrido de espías** (rivales que pescan del 0% al 75% de las señas) y la **explotabilidad** (cuánto le saca a cada IA un rival entrenado especialmente contra ella). Están descriptos en [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad).
+**¿Cuánto se le puede sacar a cada IA?** Entrenamos una red nueva contra cada bot congelado, con el único objetivo de ganarle a ese. Todas encontraron por dónde: le ganan a la IA con señas el **64,2%** de los partidos (entre 62,1% y 66,3%), a la IA con espías el 65,5%, a la IA sin señas el **74,9%**, a la de mano a mano el 71,5%, al bot de teoría de juegos el 66,2% y al jugador clásico el 97,2%. O sea que nuestras IA juegan bien, pero están lejos de ser imbatibles. Son pisos: un rival entrenado por más tiempo podría sacarles más.
+
+<p align="center"><img src="docs/img/explotabilidad.png" alt="A la izquierda, cuántos partidos gana cada red entrenada solo para ganarle a un rival, a medida que entrena. A la derecha, dónde terminó: 64,2% contra la IA con señas, 65,5% contra la IA con espías, 74,9% contra la IA sin señas, 71,5% contra la de mano a mano, 66,2% contra el bot de teoría de juegos y 97,2% contra el jugador clásico" width="860"></p>
+
+**¿Se callan de a poco o de golpe cuando los espían?** Entrenamos 18 equipos más chicos, tres por cada nivel de espionaje entre 0% y 75%. Lo que dicen sobre el envido baja de a poco, de 0,30 bits sin espías a 0,01 cuando les pescan el 75% de los gestos. Lo que dicen sobre la mejor carta también termina casi en cero (0,02), pero en el medio cada equipo salió muy distinto, y con tres por nivel no se puede dibujar la curva con precisión.
+
+<p align="center"><img src="docs/img/barrido_espias.png" alt="Información que pasa la seña según la probabilidad de que los rivales vean cada gesto: la del envido baja de 0,30 bits a 0,01; la de la mejor carta va de 0,22 a 0,02, con un pico de 0,39 en 10% y mucha diferencia entre semillas" width="640"></p>
+
+**¿Cuánto vale que sea una conversación?** Tres equipos hicieron las señas todos a la vez, sin ver la del compañero hasta el final. La seña dejó de depender de la del compañero, como tenía que pasar, pero ganan lo mismo contra el clásico: 69,4%, contra 69,9% de los que hablan en orden. En estos equipos chicos, conversar no dio una ventaja que podamos medir.
+
+Los detalles están en [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad).
 
 ## Cómo se juega la demo
 
@@ -347,7 +366,7 @@ La demo juega con los modelos de las corridas largas, los mismos de todas las me
 | **Entrenamiento** | El proceso de ajustar las perillas mirando resultados. | Unas cinco horas de cálculo y 61 millones de manos para la pareja principal. |
 | **Corrida** | Un entrenamiento completo, de principio a fin, con su configuración. | La corrida corta (3.000 vueltas) y la larga (12.000), cada una entrenada de cero. |
 | **Aprendizaje por refuerzo** | Aprender por prueba y error: probás, ves si te fue bien y repetís lo que funcionó. Como entrenar a un perro con premios. | El premio son los puntos ganados en cada mano. |
-| **Recompensa** o premio | El número que le dice al programa si lo hizo bien. | La diferencia de puntos entre las dos parejas al terminar la mano. El experimento preparado la cambia por cuánto subió o bajó la probabilidad de ganar el partido. |
+| **Recompensa** o premio | El número que le dice al programa si lo hizo bien. | La diferencia de puntos entre las dos parejas al terminar la mano. En el experimento de la conclusión 7 es cuánto subió o bajó la probabilidad de ganar el partido. |
 | **Probabilidad de ganar el partido** | De cada 100 partidos que arrancan en un marcador dado, cuántos gana cada uno. En el backgammon le dicen *equity*. | La figura de la conclusión 7, estimada jugando 3.000 manos desde cada marcador. |
 | **Política** | La forma de decidir: para cada situación, qué tan probable es que elija cada jugada. | Lo que muestra "Qué piensa la IA": "62% envido, 20% no quiero…". |
 | **Self-play** | Aprender jugando contra copias de uno mismo, sin partidas de personas. | Los cuatro asientos son la misma red. A veces juega contra versiones viejas suyas, para no olvidarse cómo ganarles. |
@@ -365,7 +384,7 @@ La demo juega con los modelos de las corridas largas, los mismos de todas las me
 | **Control** | Una versión igual en todo menos en lo que querés probar, para comparar. | Las parejas entrenadas sin ayudas, para ver si el idioma salía de ahí, y la que sigue con el premio por puntos en el experimento de los finales. |
 | **Semilla** | El número que fija el azar de un experimento. Distinta semilla, distinta tirada de dados. | Cinco parejas iguales con semillas distintas inventaron cinco idiomas distintos. |
 | **Cross-play** | Juntar agentes que aprendieron por separado para ver si se entienden. | Compañeros de parejas distintas: no se entienden. |
-| **Explotabilidad** | Cuánto le puede sacar a un jugador el mejor rival posible, entrenado especialmente para ganarle. | Uno de los experimentos preparados y todavía sin correr. |
+| **Explotabilidad** | Cuánto le puede sacar a un jugador el mejor rival posible, entrenado especialmente para ganarle. | A la IA con señas le ganan el 64,2% de los partidos; a la IA sin señas, el 74,9%. |
 | **Tasa de victoria** | De cada 100 partidos, cuántos gana. | La medida principal de todo el proyecto. |
 | **Margen de error** o intervalo de confianza del 95% | El rango donde está casi seguro el valor real, porque jugamos una cantidad finita de partidos. Con más partidos, el rango se achica. | "76,9% (entre 75,0% y 78,7%)". |
 | **Intervalo de Wilson** | Una forma de calcular el margen de error de un porcentaje que anda bien aunque esté cerca de 0% o de 100%. | Los finales de partido: "0,6% (entre 0,2% y 1,4%)". |
