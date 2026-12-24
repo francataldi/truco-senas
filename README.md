@@ -222,16 +222,16 @@ No es que ignore el marcador del todo. A 29 iguales casi nunca rechaza el truco,
 
 Una explicación probable es el premio: en puntos, no querer un truco con una mano mala es buen negocio, porque perdés 1 en vez de arriesgar 2. En el partido, yendo 27 a 29, ese punto es el último.
 
-**Probamos arreglarlo, y salió a medias.** Cambiamos el premio: en vez de los puntos de la mano, la IA cobra cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, dos versiones arrancaron del mismo modelo largo y entrenaron 2.000 vueltas más con la misma semilla: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Hicimos lo mismo con la IA de mano a mano.
+**Probamos arreglarlo, y salió a medias.** Cambiamos el premio: en vez de los puntos de la mano, la IA cobra cuánto le subió o le bajó la probabilidad de ganar el partido, leída de la tabla de arriba. Sumado a lo largo de un partido, ese premio da "ganaste o perdiste" menos un número fijo, así que lo que conviene pasa a ser ganar el partido. Para que la comparación sea limpia, dos versiones arrancaron del mismo modelo largo y entrenaron 2.000 vueltas más: una con el premio nuevo y otra, el **control**, con el premio por puntos de siempre. Hicimos lo mismo con la IA de mano a mano, y repetimos todo con cinco semillas. Los números son el promedio de las cinco, y entre paréntesis va el intervalo del 95% según cuánto cambian de una semilla a otra.
 
 | IA con señas | Premio por partido | Control por puntos |
 |---|---|---|
-| No quiere el truco yendo 27 a 29 | **30,1%** (entre 29,1% y 31,1%) | 43,0% (entre 41,9% y 44,1%) |
-| Gana el partido desde 27 a 29, contra la original | 19,9% (entre 18,8% y 21,1%) | 18,9% (entre 17,9% y 20,0%) |
-| Gana contra el jugador clásico | 73,0% (entre 71,0% y 74,9%) | 75,8% (entre 73,9% y 77,6%) |
-| Una contra la otra | 49,9% (entre 47,7% y 52,0%) | el resto |
+| No quiere el truco yendo 27 a 29 | **27,8%** (entre 24,1% y 31,5%) | 43,8% (entre 43,1% y 44,6%) |
+| Gana el partido desde 27 a 29, contra la original | 20,3% (entre 19,9% y 20,7%) | 18,1% (entre 17,4% y 18,8%) |
+| Gana contra el jugador clásico | 72,6% (entre 69,7% y 75,5%) | 75,5% (entre 72,5% y 78,4%) |
+| Una contra la otra | 49,5% (entre 48,5% y 50,4%) | el resto |
 
-La conducta cambió como esperábamos, pero **no se tradujo en ganar más partidos**: una contra la otra empatan, y desde 27 a 29 la diferencia entra en el azar. En mano a mano la del premio nuevo le gana a su control el 52,3% (entre 50,1% y 54,5%), una ventaja mínima. Es una sola corrida de cada una, así que parte de estas diferencias puede ser azar del entrenamiento. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
+La conducta cambió como esperábamos en las cinco semillas, y **ayuda justo en el final, pero no alcanza para ganar más partidos enteros**. Desde 27 a 29, la del premio nuevo gana 2,1 puntos porcentuales más que su control (entre 1,2 y 3,1). Una contra la otra, en partidos completos, empatan. En mano a mano sí queda una ventaja chica: le gana a su control el 52,8% (entre 51,2% y 54,4%). Las cinco semillas parten del mismo modelo largo, así que miden el azar de estas 2.000 vueltas y no el de entrenar todo de cero. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
 
 ## Por qué cada bot le gana al otro
 
@@ -323,7 +323,7 @@ Hicimos una liga: seis IA en pareja (las tres de la corrida larga y sus versione
 
 <p align="center"><img src="docs/img/barrido_espias.png" alt="Información que pasa la seña según la probabilidad de que los rivales vean cada gesto: la del envido baja de 0,30 bits a 0,01; la de la mejor carta va de 0,22 a 0,02, con un pico de 0,39 en 10% y mucha diferencia entre semillas" width="640"></p>
 
-**¿Cuánto vale que sea una conversación?** Tres equipos hicieron las señas todos a la vez, sin ver la del compañero hasta el final. La seña dejó de depender de la del compañero, como tenía que pasar, pero ganan lo mismo contra el clásico: 69,4%, contra 69,9% de los que hablan en orden. En estos equipos chicos, conversar no dio una ventaja que podamos medir.
+**¿Cuánto vale que sea una conversación?** Diez equipos hicieron las señas todos a la vez, sin ver la del compañero hasta el final, y otros diez hablaron en orden. La seña dejó de depender de la del compañero, como tenía que pasar. Contra el clásico, los que conversan ganan el 71,2% (entre 68,8% y 73,7%) y los otros el 68,6% (entre 66,3% y 71,0%). Son 2,6 puntos porcentuales a favor de conversar, pero con diez equipos de cada tipo esa diferencia todavía puede ser azar.
 
 Los detalles están en [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad).
 

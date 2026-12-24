@@ -224,16 +224,16 @@ It does not ignore the score entirely. At 29–29 it almost never declines the t
 
 A likely explanation is the reward: in points, declining a truco with a bad hand is a good deal, since you lose 1 instead of risking 2. In the match, at 27–29, that point is the last one.
 
-**We tried to fix it, and it half worked.** We changed the reward: instead of the hand's points, the AI is paid the change in its probability of winning the match, read from the table above. Summed over a match, that reward equals "won or lost" minus a constant, so it is potential-based reward shaping and the best policy becomes the one that wins matches. For a clean comparison, two versions started from the same long model and trained 2,000 more iterations with the same seed: one with the new reward and a **control** with the usual points reward. We did the same with the heads-up AI.
+**We tried to fix it, and it half worked.** We changed the reward: instead of the hand's points, the AI is paid the change in its probability of winning the match, read from the table above. Summed over a match, that reward equals "won or lost" minus a constant, so it is potential-based reward shaping and the best policy becomes the one that wins matches. For a clean comparison, two versions started from the same long model and trained 2,000 more iterations: one with the new reward and a **control** with the usual points reward. We did the same with the heads-up AI, and repeated everything with five seeds. The numbers are the average of the five, with a 95% interval in parentheses based on how much they change from seed to seed.
 
 | AI with signals | Match reward | Points control |
 |---|---|---|
-| Declines the truco trailing 27 to 29 | **30.1%** (29.1% to 31.1%) | 43.0% (41.9% to 44.1%) |
-| Wins the match from 27 to 29, against the original | 19.9% (18.8% to 21.1%) | 18.9% (17.9% to 20.0%) |
-| Wins against the rule-based player | 73.0% (71.0% to 74.9%) | 75.8% (73.9% to 77.6%) |
-| Head to head | 49.9% (47.7% to 52.0%) | the rest |
+| Declines the truco trailing 27 to 29 | **27.8%** (24.1% to 31.5%) | 43.8% (43.1% to 44.6%) |
+| Wins the match from 27 to 29, against the original | 20.3% (19.9% to 20.7%) | 18.1% (17.4% to 18.8%) |
+| Wins against the rule-based player | 72.6% (69.7% to 75.5%) | 75.5% (72.5% to 78.4%) |
+| Head to head | 49.5% (48.5% to 50.4%) | the rest |
 
-The behavior changed as expected, but **it did not turn into more matches won**: head to head they tie, and from 27 to 29 the difference is within chance. In heads-up play the new-reward version beats its control 52.3% of the time (50.1% to 54.5%), a tiny edge. Each condition is a single run, so part of these differences may be training noise. The math is in [TECNICO](TECNICO.md#recompensa-por-partido) (in Spanish).
+The behavior changed as expected in all five seeds, and **it helps right at the end, but not enough to win more full matches**. From 27 to 29, the new-reward version wins 2.1 percentage points more than its control (1.2 to 3.1). Head to head over full matches they tie. In heads-up play a small edge remains: it beats its control 52.8% of the time (51.2% to 54.4%). All five seeds start from the same long-trained model, so they measure the randomness of these 2,000 iterations, not of training from scratch. The math is in [TECNICO](TECNICO.md#recompensa-por-partido) (in Spanish).
 
 ## Why each bot beats the other
 
@@ -325,7 +325,7 @@ We ran a league: six team AIs (the three long-run ones and their short versions)
 
 <p align="center"><img src="docs/img/barrido_espias.png" alt="Information carried by the signal against the probability that opponents see each gesture: for the envido it falls from 0.30 bits to 0.01; for the best card it goes from 0.22 to 0.02, with a peak of 0.39 at 10% and large differences between seeds" width="640"></p>
 
-**How much is the conversation worth?** Three teams signaled all at once, without seeing their partner's signal until the end. The signal stopped depending on the partner's, as it should, but they win just as often against the rule-based player: 69.4%, versus 69.9% for teams that signal in order. In these small teams, conversing gave no advantage we can measure.
+**How much is the conversation worth?** Ten teams signaled all at once, without seeing their partner's signal until the end, and another ten signaled in order. The signal stopped depending on the partner's, as it should. Against the rule-based player, teams that converse win 71.2% (68.8% to 73.7%) and the others 68.6% (66.3% to 71.0%). That is 2.6 percentage points in favor of conversing, but with ten teams of each kind the gap can still be chance.
 
 Details are in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad) (in Spanish).
 
