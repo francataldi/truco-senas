@@ -84,7 +84,7 @@ Todo sale de las corridas largas (`runs_largo/`, generadas por `entrenar_todo.ba
 | PPO 1 contra 1 contra MCCFR | 54,0% (51,8 a 56,2), +0,044 por mano (0,028 a 0,060): envido +0,03, cartas +0,07, truco no querido −0,02, mazo −0,04; rechaza el 48,4% de los trucos, el MCCFR el 39,5% | `runs_largo/comparaciones/duelo_vs_teoria_de_juegos.json` |
 | Liga Bradley-Terry de 9 jugadores, 400 partidos por cruce | IA largas +157 a +177 Elo, cortas +139 a +154, heurístico mudo −84 (−101 a −67), azar −323 (−350 a −302) | `runs_largo/liga/liga.json` |
 | Liga 1 contra 1 | PPO +188 (161 a 218), MCCFR +152 (124 a 180), azar −338 | `runs_largo/liga_mano_a_mano/liga.json` |
-| Cross-play entre 5 semillas de 800 iteraciones (*corta*) | self-play 70% (Wilson 68 a 72) contra el heurístico, cross-play 57% (55 a 59), señas mezcladas 60% (58 a 63); acuerdo de diccionarios 18% (azar 20%), 55% con la mejor permutación | `crossplay.py` sobre `runs/`; los intervalos son los de `docs/img/crossplay_crossplay.png` |
+| Cross-play entre 5 semillas de 800 iteraciones (*corta*) | self-play 70% (Wilson 68 a 72) contra el heurístico, cross-play 57% (55 a 59), señas mezcladas 60% (58 a 63); acuerdo de diccionarios 18% (azar 20%), 55% con la mejor permutación (azar 35%: la mejor permutación entre dos diccionarios independientes con las mismas frecuencias de gestos) | `crossplay.py` sobre `runs/`; los intervalos son los de `docs/img/crossplay_crossplay.png` |
 | Controles sin bonus, sin auxiliar y sin ninguno (*corta*) | acierto 37 · 27 · 37% (principal corta 41%); escuchar 14 · 14 · 13 pts (principal corta 16) | `entrenar_controles.bat` |
 | Diccionario de la principal corta (*corta*) | boca a la derecha anunciaba un ancho el 70% de las veces | `runs/parejas_senas/senas/diccionario.json` |
 
@@ -193,7 +193,7 @@ entrenar_experimentos.bat                           recompensa por partido, expl
 demo.bat, mantener_despierta.bat                    demo local y Windows despierto
 ```
 
-## Experimentos preparados y finales de partido
+## Experimentos y finales de partido
 
 ### Recompensa por partido
 
@@ -231,7 +231,7 @@ Maximizar la suma es maximizar la probabilidad de ganar: es una recompensa de fo
 
 **La escala, 27.** Con los marcadores sorteados como en el entrenamiento (30% en 0 a 0), en 20.000 manos de cada IA contra sí misma, el desvío de la diferencia de puntos de la mano dividido por el desvío del cambio de W da 27,6 en parejas (bootstrap 26,6 a 28,4) y 27,1 en mano a mano (26,0 a 28,1). Con 27, la recompensa tiene la misma magnitud que en el modo puntos: la cabeza de valor arranca en su escala y `value_coef` pesa lo mismo (las ventajas igual se normalizan en cada lote). Dicho en criollo, ganar el partido vale unos 27 puntos de mano. El valor de la red por `reward_scale` queda en "puntos equivalentes" (27 veces el cambio esperado de W), así que si se carga en la demo un modelo entrenado así, el medidor de "Puntos que espera sacar" queda en la misma escala aunque cambie de significado.
 
-**El experimento está preparado y todavía no se corrió.** Son cuatro corridas de 2.000 iteraciones que arrancan de los modelos largos con `init_from`, que carga los pesos sin el optimizador (si ya hay un `state.pt` en la carpeta, retomar tiene prioridad). Todas usan la misma semilla y un paso de aprendizaje que baja de 1·10⁻⁴ a 2·10⁻⁵, porque parten de modelos ya entrenados. Lo único que cambia es la recompensa:
+**El experimento.** Son cuatro corridas de 2.000 iteraciones que arrancan de los modelos largos con `init_from`, que carga los pesos sin el optimizador (si ya hay un `state.pt` en la carpeta, retomar tiene prioridad). Las cuatro usan la misma semilla y un paso de aprendizaje que baja de 1·10⁻⁴ a 2·10⁻⁵, porque parten de modelos ya entrenados. Lo único que cambia es la recompensa:
 
 | Config | Arranca de | Recompensa | Duración estimada |
 |---|---|---|---|
@@ -255,9 +255,96 @@ python scripts/comparar.py --a ppo:runs_experimentos/partido/parejas_partido/las
 python scripts/medir_finales.py --agente ppo:runs_experimentos/partido/parejas_partido/last.pt --rival ppo:runs_largo/parejas_senas/last.pt --tabla configs/probabilidad_ganar_parejas.json --workers 5 --json runs_experimentos/partido/parejas_partido/finales_vs_original.json
 ```
 
-Las dos últimas líneas se repiten para los otros tres modelos (en mano a mano, con `--players 2` en `comparar.py` y la tabla de mano a mano). Con todo eso medido, `python scripts/resumen_partido.py` junta los resultados en `runs_experimentos/partido/resumen.md`, ya escritos para pegar acá: cada tasa con su intervalo, la diferencia entre la entrenada por partido y su control en puntos porcentuales, y el aviso de que cada condición es una sola semilla. `entrenar_experimentos.bat` lo corre al final del paso 5. `--conteos` guarda las manos simuladas: si el archivo existe, el script rehace la tabla sin volver a jugar.
+Las dos últimas líneas se repiten para los otros tres modelos (en mano a mano, con `--players 2` en `comparar.py` y la tabla de mano a mano). Con todo eso medido, `python scripts/resumen_partido.py` junta los resultados en `runs_experimentos/partido/resumen.md`, de donde sale lo que sigue: cada tasa con su intervalo, la diferencia entre la entrenada por partido y su control en puntos porcentuales, y el aviso de que cada condición es una sola semilla. `entrenar_experimentos.bat` lo corre al final del paso 5. `--conteos` guarda las manos simuladas: si el archivo existe, el script rehace la tabla sin volver a jugar.
 
-**Los finales de partido de los modelos de hoy, medidos.** `medir_finales.py` juega cada bot contra sí mismo desde marcadores fijos, con 20.000 manos sueltas y 5.000 partidos por marcador. Se mira al equipo del primer número del marcador: el que va abajo o empatado, salvo en "va 29, el rival 10", que va arriba. En los empates se cuentan los dos equipos. Las decisiones se cuentan en la primera mano desde el marcador. Entre paréntesis va el intervalo de Wilson al 95%.
+**Resultado: ayuda en el final, no en el partido entero.** Son cinco semillas de cada condición. La 0 es la de las cuatro corridas de arriba; las otras cuatro repiten todo cambiando `--seed`. Cada semilla cuenta como un dato: media de las cinco e intervalo t al 95%, y la diferencia se calcula semilla por semilla.
+
+| Medida | Entrenada por partido | Control por puntos | Diferencia (puntos porcentuales) |
+|---|---|---|---|
+| IA con señas · no quiere el truco yendo 27 a 29 | 27,8% (entre 24,1% y 31,5%) | 43,8% (entre 43,1% y 44,6%) | −16,0 (entre −20,3 y −11,7) |
+| IA con señas · gana desde 27 a 29 contra la original | 20,3% (entre 19,9% y 20,7%) | 18,1% (entre 17,4% y 18,8%) | +2,1 (entre +1,2 y +3,1) |
+| IA con señas · gana contra el clásico | 72,6% (entre 69,7% y 75,5%) | 75,5% (entre 72,5% y 78,4%) | −2,9 (entre −8,5 y +2,7) |
+| IA con señas · gana una contra la otra | 49,5% (entre 48,5% y 50,4%) | el resto | |
+| IA de mano a mano · no quiere el truco yendo 27 a 29 | 28,5% (entre 17,7% y 39,2%) | 53,9% (entre 43,9% y 63,9%) | −25,4 (entre −39,1 y −11,7) |
+| IA de mano a mano · gana desde 27 a 29 contra la original | 17,5% (entre 16,8% y 18,1%) | 16,0% (entre 15,1% y 16,9%) | +1,5 (entre +0,7 y +2,3) |
+| IA de mano a mano · gana contra el clásico | 84,5% (entre 81,7% y 87,2%) | 85,4% (entre 84,2% y 86,6%) | −1,0 (entre −3,1 y +1,2) |
+| IA de mano a mano · gana una contra la otra | 52,8% (entre 51,2% y 54,4%) | el resto | |
+
+Yendo 27 a 29, la entrenada por partido rechaza menos el truco y gana más partidos que su control en las cinco semillas, tanto en parejas como en mano a mano. Jugando partidos completos una contra la otra, la de parejas empata y la de mano a mano gana por poco. Contra el clásico no se mide una diferencia.
+
+Dos límites. Las cinco semillas arrancan del mismo modelo largo, así que miden el azar de estas 2.000 iteraciones y no el de entrenar todo de cero. Y son varias comparaciones a la vez sin corregir por eso.
+
+Para repetir otra semilla se agrega `--seed N` a los cuatro entrenamientos, con otra carpeta en `--out`. `entrenar_experimentos.bat` corre solo la 0.
+
+**El detalle por marcador, solo de la semilla 0.** De acá hasta el final de las tablas los intervalos miden solo el azar de los partidos jugados, no el del entrenamiento.
+
+#### Una contra la otra
+
+- IA con señas: la entrenada por partido le gana a su control por puntos el 49,9% (entre 47,7% y 52,0%) de 2.000 partidos duplicados. Por mano le saca −0,05 puntos (entre −0,07 y −0,03).
+- IA de mano a mano: la entrenada por partido le gana a su control por puntos el 52,3% (entre 50,1% y 54,5%) de 2.000 partidos duplicados. Por mano le saca −0,08 puntos (entre −0,11 y −0,06).
+
+#### Contra el jugador clásico
+
+| Bot | Entrenada por partido | Control por puntos | Diferencia |
+|---|---|---|---|
+| IA con señas | 73,0% (entre 71,0% y 74,9%) | 75,8% (entre 73,9% y 77,6%) | −2,9 puntos porcentuales (entre −5,5 y −0,1) |
+| IA de mano a mano | 86,9% (entre 85,3% y 88,3%) | 87,0% (entre 85,4% y 88,4%) | −0,1 puntos porcentuales (entre −2,2 y +2,0) |
+
+Las dos se miden con los mismos repartos, así que el intervalo de la diferencia, que las trata como muestras independientes, queda algo más ancho de lo necesario.
+
+#### Finales de partido
+
+IA con señas, contra la original, en la primera mano desde cada marcador:
+
+| Marcador · qué hace el equipo que mira | Entrenada por partido | Control por puntos | Diferencia |
+|---|---|---|---|
+| 0 a 0 · no quiere el truco | 45,1% (entre 44,2% y 46,0%) | 46,4% (entre 45,5% y 47,4%) | −1,3 puntos porcentuales (entre −2,6 y −0,0) |
+| 0 a 0 · no quiere el envido | 51,3% (entre 50,3% y 52,2%) | 56,6% (entre 55,6% y 57,6%) | −5,3 puntos porcentuales (entre −6,7 y −4,0) |
+| 0 a 0 · se va al mazo, por turno | 5,8% (entre 5,6% y 5,9%) | 7,1% (entre 6,9% y 7,2%) | −1,3 puntos porcentuales (entre −1,6 y −1,1) |
+| 0 a 0 · gana el partido contra la original | 52,8% (entre 51,4% y 54,2%) | 50,6% (entre 49,2% y 52,0%) | +2,2 puntos porcentuales (entre +0,3 y +4,2) |
+| 10 a 29 · no quiere el truco | 16,6% (entre 15,8% y 17,4%) | 44,9% (entre 43,8% y 45,9%) | −28,2 puntos porcentuales (entre −29,6 y −26,9) |
+| 10 a 29 · no quiere el envido | 0,1% (entre 0,0% y 0,1%) | 7,8% (entre 7,3% y 8,2%) | −7,7 puntos porcentuales (entre −8,2 y −7,2) |
+| 10 a 29 · se va al mazo, por turno | 1,4% (entre 1,3% y 1,5%) | 2,9% (entre 2,8% y 3,1%) | −1,6 puntos porcentuales (entre −1,8 y −1,4) |
+| 10 a 29 · gana el partido contra la original | 0,0% (entre 0,0% y 0,1%) | 0,0% (entre 0,0% y 0,1%) | +0,0 puntos porcentuales (entre −0,1 y +0,1) |
+| 29 a 29 · no quiere el truco | 1,6% (entre 0,8% y 3,2%) | 0,5% (entre 0,1% y 1,8%) | +1,1 puntos porcentuales (entre −0,4 y +2,8) |
+| 29 a 29 · no quiere el envido | 11,9% (entre 11,4% y 12,4%) | 6,0% (entre 5,6% y 6,4%) | +5,9 puntos porcentuales (entre +5,3 y +6,6) |
+| 29 a 29 · se va al mazo, por turno | 6,5% (entre 6,2% y 6,9%) | 1,6% (entre 1,5% y 1,8%) | +4,9 puntos porcentuales (entre +4,5 y +5,3) |
+| 29 a 29 · gana el partido contra la original | 48,2% (entre 46,8% y 49,6%) | 50,0% (entre 48,6% y 51,4%) | −1,8 puntos porcentuales (entre −3,8 y +0,1) |
+| 29 a 10 · no quiere el truco | 47,7% (entre 46,6% y 48,9%) | 39,2% (entre 38,1% y 40,4%) | +8,5 puntos porcentuales (entre +6,9 y +10,1) |
+| 29 a 10 · no quiere el envido | 26,4% (entre 25,8% y 27,0%) | 7,0% (entre 6,6% y 7,4%) | +19,4 puntos porcentuales (entre +18,7 y +20,1) |
+| 29 a 10 · se va al mazo, por turno | 7,5% (entre 7,3% y 7,8%) | 3,6% (entre 3,5% y 3,8%) | +3,9 puntos porcentuales (entre +3,6 y +4,2) |
+| 29 a 10 · gana el partido contra la original | 100,0% (entre 99,9% y 100,0%) | 100,0% (entre 99,9% y 100,0%) | −0,0 puntos porcentuales (entre −0,1 y +0,1) |
+| 27 a 29 · no quiere el truco | 30,1% (entre 29,1% y 31,1%) | 43,0% (entre 41,9% y 44,1%) | −12,9 puntos porcentuales (entre −14,3 y −11,4) |
+| 27 a 29 · no quiere el envido | 6,8% (entre 6,4% y 7,2%) | 6,0% (entre 5,6% y 6,4%) | +0,8 puntos porcentuales (entre +0,3 y +1,4) |
+| 27 a 29 · se va al mazo, por turno | 3,5% (entre 3,3% y 3,6%) | 3,1% (entre 2,9% y 3,2%) | +0,4 puntos porcentuales (entre +0,2 y +0,6) |
+| 27 a 29 · gana el partido contra la original | 19,9% (entre 18,8% y 21,1%) | 18,9% (entre 17,9% y 20,0%) | +1,0 puntos porcentuales (entre −0,5 y +2,5) |
+
+IA de mano a mano, contra la original, en la primera mano desde cada marcador:
+
+| Marcador · qué hace el equipo que mira | Entrenada por partido | Control por puntos | Diferencia |
+|---|---|---|---|
+| 0 a 0 · no quiere el truco | 40,5% (entre 39,4% y 41,7%) | 51,6% (entre 50,5% y 52,8%) | −11,1 puntos porcentuales (entre −12,8 y −9,5) |
+| 0 a 0 · no quiere el envido | 53,8% (entre 52,8% y 54,7%) | 53,5% (entre 52,5% y 54,4%) | +0,3 puntos porcentuales (entre −1,0 y +1,6) |
+| 0 a 0 · se va al mazo, por turno | 10,6% (entre 10,3% y 10,8%) | 8,9% (entre 8,7% y 9,1%) | +1,7 puntos porcentuales (entre +1,4 y +2,0) |
+| 0 a 0 · gana el partido contra la original | 53,9% (entre 52,5% y 55,3%) | 51,8% (entre 50,4% y 53,1%) | +2,2 puntos porcentuales (entre +0,2 y +4,1) |
+| 10 a 29 · no quiere el truco | 34,2% (entre 32,8% y 35,6%) | 56,8% (entre 55,5% y 58,1%) | −22,6 puntos porcentuales (entre −24,5 y −20,6) |
+| 10 a 29 · no quiere el envido | 0,0% (entre 0,0% y 0,0%) | 7,3% (entre 6,9% y 7,8%) | −7,3 puntos porcentuales (entre −7,8 y −6,9) |
+| 10 a 29 · se va al mazo, por turno | 6,0% (entre 5,7% y 6,2%) | 4,9% (entre 4,7% y 5,1%) | +1,1 puntos porcentuales (entre +0,8 y +1,4) |
+| 10 a 29 · gana el partido contra la original | 0,0% (entre 0,0% y 0,1%) | 0,0% (entre 0,0% y 0,1%) | +0,0 puntos porcentuales (entre −0,1 y +0,1) |
+| 29 a 29 · no quiere el truco | 50,0% (entre 9,4% y 90,5%) | 11,1% (entre 2,0% y 43,5%) | +38,9 puntos porcentuales (entre −13,0 y +80,5) |
+| 29 a 29 · no quiere el envido | 13,3% (entre 12,7% y 13,9%) | 5,3% (entre 4,9% y 5,7%) | +8,0 puntos porcentuales (entre +7,3 y +8,7) |
+| 29 a 29 · se va al mazo, por turno | 4,8% (entre 4,5% y 5,2%) | 6,7% (entre 6,3% y 7,2%) | −1,9 puntos porcentuales (entre −2,5 y −1,4) |
+| 29 a 29 · gana el partido contra la original | 49,3% (entre 47,9% y 50,7%) | 49,7% (entre 48,3% y 51,1%) | −0,4 puntos porcentuales (entre −2,3 y +1,6) |
+| 29 a 10 · no quiere el truco | 31,5% (entre 30,0% y 33,0%) | 55,3% (entre 53,7% y 56,8%) | −23,8 puntos porcentuales (entre −25,9 y −21,6) |
+| 29 a 10 · no quiere el envido | 28,8% (entre 28,1% y 29,5%) | 3,2% (entre 2,9% y 3,5%) | +25,6 puntos porcentuales (entre +24,8 y +26,4) |
+| 29 a 10 · se va al mazo, por turno | 15,9% (entre 15,5% y 16,2%) | 5,6% (entre 5,4% y 5,8%) | +10,3 puntos porcentuales (entre +9,8 y +10,7) |
+| 29 a 10 · gana el partido contra la original | 100,0% (entre 99,9% y 100,0%) | 100,0% (entre 99,9% y 100,0%) | +0,0 puntos porcentuales (entre −0,1 y +0,1) |
+| 27 a 29 · no quiere el truco | 41,3% (entre 39,9% y 42,6%) | 53,2% (entre 51,9% y 54,6%) | −12,0 puntos porcentuales (entre −13,9 y −10,1) |
+| 27 a 29 · no quiere el envido | 6,6% (entre 6,2% y 7,1%) | 5,3% (entre 4,9% y 5,7%) | +1,4 puntos porcentuales (entre +0,8 y +1,9) |
+| 27 a 29 · se va al mazo, por turno | 4,6% (entre 4,4% y 4,8%) | 5,7% (entre 5,5% y 5,9%) | −1,1 puntos porcentuales (entre −1,4 y −0,8) |
+| 27 a 29 · gana el partido contra la original | 17,2% (entre 16,2% y 18,3%) | 16,5% (entre 15,5% y 17,5%) | +0,7 puntos porcentuales (entre −0,8 y +2,2) |
+
+**Los finales de partido de los modelos largos, sin este entrenamiento.** `medir_finales.py` juega cada bot contra sí mismo desde marcadores fijos, con 20.000 manos sueltas y 5.000 partidos por marcador. Se mira al equipo del primer número del marcador: el que va abajo o empatado, salvo en "va 29, el rival 10", que va arriba. En los empates se cuentan los dos equipos. Las decisiones se cuentan en la primera mano desde el marcador. Entre paréntesis va el intervalo de Wilson al 95%.
 
 | Bot · qué hace el equipo que mira | 0 a 0 | Va 10, el rival 29 | Va 27, el rival 29 | 29 a 29 | Va 29, el rival 10 |
 |---|---|---|---|---|---|
@@ -311,9 +398,16 @@ Cada una tarda entre 13 y 67 segundos con 2 procesos. El código está en `agent
 
 ### Señas simultáneas, barrido de espías y explotabilidad
 
-**Los tres experimentos están preparados y todavía no se corrieron.** Van en `entrenar_experimentos.bat`, del paso 6 al 21 (los pasos 1 a 5 son la recompensa por partido de arriba y su medición). Todavía no hay ningún número: lo que sigue es qué mide cada uno, por qué importa, cómo correrlo y cuánto se estima que tarda.
+Los tres experimentos van en `entrenar_experimentos.bat`, del paso 6 al 21 (los pasos 1 a 5 son la recompensa por partido de arriba y su medición). Lo que sigue es qué mide cada uno, por qué importa, qué dio y cómo correrlo.
 
-**Señas simultáneas: cuánto vale el diálogo.** Hoy la ronda de señas va en orden desde el mano y cada uno ve la seña de su compañero apenas se hace, así que el tercero y el pie eligen la suya después de ver la de su compañero. Con `simultaneous_signals: true` en las reglas nadie ve ninguna seña hasta que termina la ronda; al terminar, cada uno ve la de su compañero y los rivales espían con la misma probabilidad y el mismo sorteo que hoy (las vistas se reparten en el mismo orden desde el mano, así que con las mismas señas queda exactamente lo mismo que en orden). Con `false`, que es el valor por defecto, el motor no cambia en nada, ni en el orden en que usa el generador aleatorio. Los checkpoints viejos no tienen la clave y cargan con `false` (`Rules.from_dict`). Se entrenan 3 semillas con la configuración de `configs/ppo_semillas.yaml` (red de 256, 800 iteraciones) y rivales que ven el 20% de los gestos, y se comparan con las 3 semillas del barrido en 20% en orden: bits por lugar en la ronda, cuánto depende la seña del que habla segundo en cada pareja (tercero y pie) de la de su compañero, y partidos ganados contra el clásico. Con señas simultáneas esa dependencia tendría que quedar cerca de cero (solo queda lo que se parecen las cartas de los dos), así que lo que cambie en los bits y en los partidos es lo que aporta el diálogo.
+**Señas simultáneas: cuánto vale el diálogo.** Hoy la ronda de señas va en orden desde el mano y cada uno ve la seña de su compañero apenas se hace, así que el tercero y el pie eligen la suya después de ver la de su compañero. Con `simultaneous_signals: true` en las reglas nadie ve ninguna seña hasta que termina la ronda; al terminar, cada uno ve la de su compañero y los rivales espían con la misma probabilidad y el mismo sorteo que hoy (las vistas se reparten en el mismo orden desde el mano, así que con las mismas señas queda exactamente lo mismo que en orden). Con `false`, que es el valor por defecto, el motor no cambia en nada, ni en el orden en que usa el generador aleatorio. Los checkpoints viejos no tienen la clave y cargan con `false` (`Rules.from_dict`). Se entrenan 10 semillas con la configuración de `configs/ppo_semillas.yaml` (red de 256, 800 iteraciones) y rivales que ven el 20% de los gestos, y se comparan con 10 semillas en orden, también con 20%: bits por lugar en la ronda, cuánto depende la seña del que habla segundo en cada pareja (tercero y pie) de la de su compañero, y partidos ganados contra el clásico. Con señas simultáneas esa dependencia tendría que quedar cerca de cero (solo queda lo que se parecen las cartas de los dos), así que lo que cambie en los bits y en los partidos es lo que aporta el diálogo.
+
+| Ronda (10 semillas, 20% de espionaje) | Bits sobre la mejor carta | Bits sobre el envido | Dependencia de la seña del compañero (bits) | Gana contra el clásico |
+|---|---|---|---|---|
+| En orden | 0,17 (0,03 a 0,43) | 0,19 (0,07 a 0,72) | 0,068 (0,000 a 0,326) | 71,2% (67,3 a 77,3) |
+| Simultánea | 0,25 (0,02 a 0,84) | 0,21 (0,04 a 0,63) | 0,002 (0,000 a 0,005) | 68,6% (60,8 a 72,2) |
+
+Media de las 10 semillas; entre paréntesis, la menor y la mayor. Las semillas 0 a 2 son las del barrido y las 3 a 9 se agregaron después con el mismo comando. La dependencia de la seña del compañero cae a casi cero, que era el control de que el cambio de reglas hace lo que tiene que hacer. En partidos ganados, las simultáneas quedan −2,6 (entre −5,8 y +0,5) puntos porcentuales contra las que hablan en orden (intervalo de Welch al 95% sobre las semillas): la media favorece al diálogo, pero el intervalo incluye el cero. Los bits varían tanto entre semillas que tampoco se puede afirmar una diferencia. No prueba que la ventaja no exista en redes más grandes.
 
 **Barrido de espionaje.** Hoy hay dos puntos: la IA con señas (los rivales ven el 20% de los gestos) y la IA con espías (el 50%). El barrido entrena 3 semillas en cada uno de 0%, 10%, 20%, 35%, 50% y 75%, con la misma configuración de `ppo_semillas.yaml`. Para cada corrida, `scripts/barrido_espias.py` juega 20.000 rondas de señas y mide la información que pasa la seña sobre la mejor carta y sobre el envido en cuatro tramos (menos de 20, 20 a 26, 27 a 29, 30 o más), las dos por lugar en la ronda, porque cada lugar usa su propio diccionario:
 
@@ -323,7 +417,33 @@ $$
 
 donde S es la seña, C la mejor carta (o el tramo de envido) y P el lugar en la ronda. También juega 1.000 partidos duplicados contra el clásico con las reglas con que se entrenó cada corrida. Junta las semillas por valor de espionaje con media, desvío, mínimo y máximo. Importa porque con seis puntos se ve la forma de la curva: si lo que dicen sobre la carta cae de golpe o de a poco, y si el envido aguanta más que la carta, como pasó en la pareja con espías. Estas corridas son mucho más chicas que las del README (red de 256 y unos 2 millones de manos, contra red de 512 y 15,4 millones de la principal corta), así que sirven para comparar entre sí los valores de espionaje, no para poner sus números al lado de los de la IA con señas o la de espías. Lo mismo vale para las señas simultáneas. Además, al juntar las semillas, el intervalo de Wilson de los partidos ganados solo mide el azar de los partidos: la diferencia entre semillas se ve en el desvío, el mínimo y el máximo.
 
+| Espionaje | Bits sobre la mejor carta | Bits sobre el envido | Gana contra el clásico |
+|---|---|---|---|
+| 0% | 0,22 (0,15 a 0,32) | 0,30 (0,20 a 0,41) | 73,7% (72,3 a 74,7) |
+| 10% | 0,39 (0,22 a 0,67) | 0,23 (0,15 a 0,32) | 70,0% (68,3 a 71,9) |
+| 20% | 0,17 (0,04 a 0,42) | 0,12 (0,09 a 0,14) | 69,9% (67,3 a 74,1) |
+| 35% | 0,14 (0,09 a 0,21) | 0,05 (0,01 a 0,08) | 71,1% (65,1 a 77,0) |
+| 50% | 0,11 (0,01 a 0,23) | 0,04 (0,01 a 0,05) | 70,4% (69,0 a 72,7) |
+| 75% | 0,02 (0,00 a 0,05) | 0,01 (0,00 a 0,03) | 70,4% (66,8 a 75,7) |
+
+Media de las 3 semillas; entre paréntesis, la menor y la mayor. El envido baja en cada paso. La mejor carta termina casi en cero, pero no baja pareja: el pico en 10% lo empuja una semilla con 0,67 bits. En este barrido el envido **no** aguanta más que la carta, al revés de lo que pasó en la pareja con espías de la corrida larga. Los partidos ganados contra el clásico no siguen al espionaje: las medias van de 69,9% a 73,7%, y las semillas de un mismo nivel se separan tanto o más que eso.
+
+![Bits que pasa la seña según el espionaje](docs/img/barrido_espias.png)
+
 **Explotabilidad.** El clásico es una vara floja y las IA quedan muy parejas entre sí. Lo que mira alguien de aprendizaje por refuerzo es cuánto le saca a cada IA congelada el mejor rival posible. Con `fixed_opponent` en la configuración (`ppo:<checkpoint>`, `cfr:<npz>` o `heuristic`), en todas las manos el otro equipo es ese rival, que nunca se actualiza, y no se usa el pool de fotos. Si el rival es una red, se evalúa por lotes como el resto; el bot de teoría de juegos y el clásico se piden de a una acción con `Agent.act`, que en una corrida mínima resultó más rápido que la red rival (juntar manos contra el clásico tardó 0,6 veces lo que contra la IA con señas, y contra el bot de teoría de juegos 0,8 veces lo que contra la IA de mano a mano). El explotador es una red de 512 por 3 capas, como los rivales, que arranca con los pesos del propio rival (`init_from`) y con un paso de aprendizaje que baja de 1·10⁻⁴ a 2·10⁻⁵. Contra el bot de teoría de juegos arranca de la IA de mano a mano, y contra el clásico, de la IA con señas. Así empieza empatando con su rival cuando es una copia suya, o ganándole en los otros dos casos: la IA de mano a mano le gana al bot de teoría de juegos el 54,0% (entre 51,8% y 56,2%) y la IA con señas al clásico el 76,9% (entre 75,0% y 78,7%). Lo que sube por encima de ese punto de partida mide cuánto se lo puede explotar; arrancando de cero, en pocas iteraciones podría no llegar ni a empatar y la medición no diría nada. Juega con las reglas con que se entrenó su rival: si no coinciden, el entrenamiento corta con un error. La evaluación periódica suma la tasa contra el rival fijo (`vs_fixed` en `eval.jsonl` y `win_vs_fixed` en `metrics.csv`, 100 partidos duplicados cada 50 iteraciones). Al terminar, `comparar.py` mide 2.000 partidos duplicados contra el rival. Para los dos explotadores que no arrancan de una copia de su rival, también mide su punto de partida (`vs_rival_inicio.json`) con los mismos repartos, porque usa la misma semilla y la misma cantidad de procesos; para los otros cuatro el punto de partida es 50% exacto, porque juegan contra sí mismos. `scripts/explotabilidad.py` arma la tabla (rival, dónde arrancó, tasa del explotador con intervalo de Wilson, cuánto subió con el intervalo de Newcombe para una diferencia de proporciones, iteraciones) y la figura con las curvas de aprendizaje, que empiezan en el punto de partida. La tasa es una cota inferior: un explotador más largo puede sacarle más. El clásico es el control: ahí el explotador tendría que ganar mucho.
+
+| Rival | Dónde arrancó | Explotador al terminar | Cuánto subió (puntos porcentuales) | Iteraciones |
+|---|---|---|---|---|
+| IA con señas | 50% | 64,2% (62,1 a 66,3) | +14,2 (12,1 a 16,3) | 1.800 |
+| IA con espías | 50% | 65,5% (63,4 a 67,6) | +15,6 (13,4 a 17,6) | 1.800 |
+| IA sin señas | 50% | 74,9% (72,9 a 76,7) | +24,9 (22,9 a 26,7) | 1.800 |
+| IA de mano a mano | 50% | 71,5% (69,4 a 73,4) | +21,4 (19,4 a 23,4) | 3.000 |
+| Bot de teoría de juegos | 54,0% (51,8 a 56,2) | 66,2% (64,1 a 68,3) | +12,2 (9,2 a 15,2) | 3.000 |
+| Jugador clásico | 75,1% (73,2 a 77,0) | 97,2% (96,4 a 97,8) | +22,1 (20,1 a 24,1) | 1.800 |
+
+Entre paréntesis, los intervalos del 95%. Es una sola corrida por rival. Las de pareja entrenaron 1.800 iteraciones y las de mano a mano 3.000, así que las tasas de un grupo y otro no se comparan directo. Entre las tres IA en pareja, la más explotable es la que no usa señas.
+
+![Partidos que gana cada explotador](docs/img/explotabilidad.png)
 
 | Rival | Config | Iteraciones | Duración estimada |
 |---|---|---|---|
@@ -347,7 +467,7 @@ python scripts/barrido_espias.py --workers 5
 
 Las dos primeras líneas se repiten para cada rival (en `comparar.py`, `--players 2` para los de mano a mano, `--no-signals` para la IA sin señas, `--spy 0.5` para la IA con espías y sin `--b` para el clásico) y la de `train_seeds.py` para cada valor de `--spy`. `evaluate.py` y `comparar.py` aceptan `--simultaneas` para medir con señas simultáneas. Las salidas quedan en `runs_experimentos/explotabilidad/` (`explotabilidad.json` y `explotabilidad.png`) y en `runs_experimentos/barrido_espias/resultados/` (`barrido.json`, `bits_segun_espionaje.png` y `en_orden_vs_simultaneas.png`). `barrido_espias.py` guarda cada corrida analizada en `resultados/corridas/` y no la recalcula mientras el checkpoint siga siendo el mismo.
 
-Cada corrida del barrido tarda unos 16 minutos, así que las señas simultáneas son unos 48 minutos y el barrido unas 4 horas 48. Las mediciones del final se estiman en menos de una hora: unos 3 minutos por cada `comparar.py` de 2.000 partidos, alrededor de un minuto por cada `medir_finales.py` y unos 10 minutos el análisis del barrido. Con la recompensa por partido, el `.bat` entero tarda unas 13 horas y media. El código está en `truco/engine.py` y `truco/rules.py` (señas simultáneas), `agents/ppo/train.py` y `agents/ppo/rollout.py` (rival fijo), `scripts/train_seeds.py`, `scripts/barrido_espias.py` y `scripts/explotabilidad.py`. Los tests están en `tests/test_encoding.py`, `tests/test_engine.py`, `tests/test_explotador.py`, `tests/test_barrido_espias.py` y `tests/test_bat_experimentos.py`.
+Cada corrida del barrido tarda unos 16 minutos, así que las señas simultáneas son unos 48 minutos y el barrido unas 4 horas 48. El `.bat` entrena las semillas 0 a 2; las 3 a 9 se corren aparte con `--seeds 3 4 5 6 7 8 9`, una vez con `--simultaneas` y otra sin, y con otra carpeta en `--out`. Las mediciones del final se estiman en menos de una hora: unos 3 minutos por cada `comparar.py` de 2.000 partidos, alrededor de un minuto por cada `medir_finales.py` y unos 10 minutos el análisis del barrido. Con la recompensa por partido, el `.bat` entero tarda unas 13 horas y media. El código está en `truco/engine.py` y `truco/rules.py` (señas simultáneas), `agents/ppo/train.py` y `agents/ppo/rollout.py` (rival fijo), `scripts/train_seeds.py`, `scripts/barrido_espias.py` y `scripts/explotabilidad.py`. Los tests están en `tests/test_encoding.py`, `tests/test_engine.py`, `tests/test_explotador.py`, `tests/test_barrido_espias.py` y `tests/test_bat_experimentos.py`.
 
 ## Créditos
 

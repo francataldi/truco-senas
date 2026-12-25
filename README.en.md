@@ -30,7 +30,7 @@ The demo and the text inside the figures are in Spanish; the captions below expl
 - When opponents could spy on the signals, **two of the four players went silent and the last one learned to speak in code**: its gesture only makes sense if you also saw its partner's.
 - They beat the rule-based player mostly by **pressuring it**: they call often, sometimes bluffing, and it folds. Heads-up, another neural network beats it in **83 out of 100 matches**.
 - Training them **four times longer barely changed anything**: the long version beats the short one 51% of the time, a coin flip.
-- **They play for points, not to win the match.** Trailing 27 to 29, declining a truco loses the match on the spot, and the AI still declines it **43 times out of 100**, almost as often as at 0–0. The experiment to teach it to close out matches is ready but has not been run yet.
+- **They play for points, not to win the match.** Trailing 27 to 29, declining a truco loses the match on the spot, and the AI still declines it **43 times out of 100**, almost as often as at 0–0. We tried rewarding it for winning the match instead of for points: it declines much less (28 out of 100, averaged over five seeds) but does not win more full matches.
 
 ## If you have never heard of reinforcement learning
 
@@ -130,7 +130,7 @@ Signals are worth a lot. Spying adds little, at the edge of what can be told apa
 
 <p align="center"><img src="docs/img/crossplay_crossplay.png" alt="Dot plot with confidence intervals: win rate against the rule-based player of the 5 short-run teams with their usual partner, with a partner from another team, and with the partner's signals shuffled at random" width="760"></p>
 
-*This experiment was done with the short run and not repeated with the long one.* We trained 5 teams separately, 800 iterations each, each with its own random seed. With their usual partner, each beats the rule-based player **70%** of the time (68% to 72%). Pairing partners from different teams (cross-play) drops it to **57%** (55% to 59%), close to playing with the partner's signals shuffled at random (60%, 58% to 63%). The dictionaries of two teams agree 18% of the time, where chance would give 20%; but after relabeling the gestures to match, they agree 55%: they invented similar ideas with different words. That is how languages work: the word is arbitrary, what matters is that both sides read it the same way.
+*This experiment was done with the short run and not repeated with the long one.* We trained 5 teams separately, 800 iterations each, each with its own random seed. With their usual partner, each beats the rule-based player **70%** of the time (68% to 72%). Pairing partners from different teams (cross-play) drops it to **57%** (55% to 59%), close to playing with the partner's signals shuffled at random (60%, 58% to 63%). The dictionaries of two teams agree 18% of the time, where chance would give 20%; but after relabeling the gestures to match as well as possible, they agree 55%, versus the 35% chance would give with the same relabeling: they invented similar ideas with different words. That is how languages work: the word is arbitrary, what matters is that both sides read it the same way.
 
 The long run confirms it independently: trained from scratch, it chose different words. For the top cards it uses "mouth to the left"; the short run used "mouth to the right" for the ancho.
 
@@ -224,7 +224,16 @@ It does not ignore the score entirely. At 29–29 it almost never declines the t
 
 A likely explanation is the reward: in points, declining a truco with a bad hand is a good deal, since you lose 1 instead of risking 2. In the match, at 27–29, that point is the last one.
 
-**The fix is ready and has not been run yet.** The idea is to change the reward: instead of the hand's points, the AI would be paid the change in its probability of winning the match, read from the table above. Summed over a match, that reward equals "won or lost" minus a constant, so it is potential-based reward shaping and the best policy becomes the one that wins matches. For a clean comparison, both versions start from the same long model and train 2,000 more iterations with the same seed: one with the new reward and a **control** with the usual points reward. If the first one wins more matches than the control, the credit goes to the reward and not to the extra training. The same is set up for the heads-up AI. The configs and commands are already in the repo, but **there are no results yet**. The math is in [TECNICO](TECNICO.md#recompensa-por-partido) (in Spanish).
+**We tried to fix it, and it half worked.** We changed the reward: instead of the hand's points, the AI is paid the change in its probability of winning the match, read from the table above. Summed over a match, that reward equals "won or lost" minus a constant, so it is potential-based reward shaping and the best policy becomes the one that wins matches. For a clean comparison, two versions started from the same long model and trained 2,000 more iterations: one with the new reward and a **control** with the usual points reward. We did the same with the heads-up AI, and repeated everything with five seeds. The numbers are the average of the five, with a 95% interval in parentheses based on how much they change from seed to seed.
+
+| AI with signals | Match reward | Points control |
+|---|---|---|
+| Declines the truco trailing 27 to 29 | **27.8%** (24.1% to 31.5%) | 43.8% (43.1% to 44.6%) |
+| Wins the match from 27 to 29, against the original | 20.3% (19.9% to 20.7%) | 18.1% (17.4% to 18.8%) |
+| Wins against the rule-based player | 72.6% (69.7% to 75.5%) | 75.5% (72.5% to 78.4%) |
+| Head to head | 49.5% (48.5% to 50.4%) | the rest |
+
+The behavior changed as expected in all five seeds, and **it helps right at the end, but not enough to win more full matches**. From 27 to 29, the new-reward version wins 2.1 percentage points more than its control (1.2 to 3.1). Head to head over full matches they tie. In heads-up play a small edge remains: it beats its control 52.8% of the time (51.2% to 54.4%). All five seeds start from the same long-trained model, so they measure the randomness of these 2,000 iterations, not of training from scratch. The math is in [TECNICO](TECNICO.md#recompensa-por-partido) (in Spanish).
 
 ## Why each bot beats the other
 
@@ -306,9 +315,19 @@ Head to head, the network beats the table **54%** of the time (52% to 56%), a sm
 
 We ran a league: six team AIs (the three long-run ones and their short versions) played 400 matches against each of the others, against the rule-based player, the mute rule-based player and the random player. Ratings are **Elo** (fitted with Bradley-Terry), as in chess: a 200-point gap means winning about 3 games out of 4. With the rule-based player at 0, the six AIs land between +139 and +177: the three long ones between +157 and +177, slightly above their short versions (+139 to +154), though the intervals overlap. The mute rule-based player sits at −84 (−101 to −67) and the random player at −323 (−350 to −302). In the heads-up league, the heads-up AI is at +188 (+161 to +218) and the game-theory bot at +152 (+124 to +180).
 
-## Not tested yet
+## Three more experiments
 
-Besides the match-level reward from finding 7, three experiments are ready but have not been run, so they have no results: **simultaneous signals** (nobody sees any signal until the round ends, to measure how much the conversation is worth), a **spying sweep** (opponents catching from 0% to 75% of the signals) and **exploitability** (how much an opponent trained specifically against each frozen AI can win from it). They are described in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad) (in Spanish).
+**How much can each AI be exploited?** We trained a new network against each frozen bot, with the sole goal of beating that one. All of them found a way: they beat the AI with signals in **64.2%** of matches (62.1% to 66.3%), the AI with spies in 65.5%, the no-signal AI in **74.9%**, the heads-up AI in 71.5%, the game-theory bot in 66.2% and the rule-based player in 97.2%. So our AIs play well but are far from unbeatable. These are lower bounds: an opponent trained for longer could win more.
+
+<p align="center"><img src="docs/img/explotabilidad.png" alt="Left, matches won by each network trained only to beat one opponent, as training goes on. Right, where it ended: 64.2% against the AI with signals, 65.5% against the AI with spies, 74.9% against the no-signal AI, 71.5% against the heads-up AI, 66.2% against the game-theory bot and 97.2% against the rule-based player" width="860"></p>
+
+**Do they go quiet gradually or all at once when spied on?** We trained 18 smaller teams, three per spying level from 0% to 75%. What they say about the envido fades gradually, from 0.30 bits with no spying to 0.01 when 75% of the gestures are caught. What they say about the best card also ends near zero (0.02), but in between the teams came out very different, and three per level are not enough to draw the curve precisely.
+
+<p align="center"><img src="docs/img/barrido_espias.png" alt="Information carried by the signal against the probability that opponents see each gesture: for the envido it falls from 0.30 bits to 0.01; for the best card it goes from 0.22 to 0.02, with a peak of 0.39 at 10% and large differences between seeds" width="640"></p>
+
+**How much is the conversation worth?** Ten teams signaled all at once, without seeing their partner's signal until the end, and another ten signaled in order. The signal stopped depending on the partner's, as it should. Against the rule-based player, teams that converse win 71.2% (68.8% to 73.7%) and the others 68.6% (66.3% to 71.0%). That is 2.6 percentage points in favor of conversing, but with ten teams of each kind the gap can still be chance.
+
+Details are in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-explotabilidad) (in Spanish).
 
 ## How to play the demo
 
@@ -349,7 +368,7 @@ The demo uses the long-run models, the same ones behind every measurement above.
 | **Training** | Adjusting the knobs by looking at results. | About five hours of compute and 61 million hands for the main team. |
 | **Run** | One complete training, start to finish, with its configuration. | The short run (3,000 iterations) and the long run (12,000), each trained from scratch. |
 | **Reinforcement learning** | Learning by trial and error: try, see whether it went well, repeat what worked. Like training a dog with treats. | The reward is the points won in each hand. |
-| **Reward** | The number that tells the program whether it did well. | The point difference between the two teams at the end of the hand. The prepared experiment replaces it with the change in the probability of winning the match. |
+| **Reward** | The number that tells the program whether it did well. | The point difference between the two teams at the end of the hand. In the experiment of finding 7 it is the change in the probability of winning the match. |
 | **Probability of winning the match** | Out of 100 matches starting from a given score, how many each side wins. Backgammon players call it *equity*. | The figure in finding 7, estimated by playing 3,000 hands from each score. |
 | **Policy** | The way of deciding: for each situation, how likely each move is. | What "Qué piensa la IA" shows: "62% envido, 20% decline…". |
 | **Self-play** | Learning by playing against copies of yourself, without human games. | All four seats are the same network. Sometimes it plays older versions of itself so it does not forget how to beat them. |
@@ -367,7 +386,7 @@ The demo uses the long-run models, the same ones behind every measurement above.
 | **Control** | A version identical in everything except what you want to test, for comparison. | The teams trained without nudges, to see whether the language came from them, and the run that keeps the points reward in the endgame experiment. |
 | **Seed** | The number that fixes the randomness of an experiment. Different seed, different roll of the dice. | Five identical teams with different seeds invented five different languages. |
 | **Cross-play** | Pairing agents that learned separately to see whether they understand each other. | Partners from different teams: they do not. |
-| **Exploitability** | How much the best possible opponent, trained specifically to beat a player, can win from it. | One of the prepared experiments, not run yet. |
+| **Exploitability** | How much the best possible opponent, trained specifically to beat a player, can win from it. | The AI with signals loses 64.2% of matches to it; the no-signal AI, 74.9%. |
 | **Win rate** | Out of 100 matches, how many it wins. | The main measure of the whole project. |
 | **Confidence interval** (95%) | The range where the true value almost certainly lies, because we played a finite number of matches. More matches, narrower range. | "76.9% (75.0% to 78.7%)". |
 | **Wilson interval** | A way to compute the confidence interval of a percentage that works well even near 0% or 100%. | The endgame numbers: "0.6% (0.2% to 1.4%)". |
