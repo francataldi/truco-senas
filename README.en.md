@@ -30,7 +30,7 @@ The demo and the text inside the figures are in Spanish; the captions below expl
 - When opponents could spy on the signals, **two of the four players went silent and the last one learned to speak in code**: its gesture only makes sense if you also saw its partner's.
 - They beat the rule-based player mostly by **pressuring it**: they call often, sometimes bluffing, and it folds. Heads-up, another neural network beats it in **83 out of 100 matches**.
 - Training them **four times longer barely changed anything**: the long version beats the short one 51% of the time, a coin flip.
-- **They play for points, not to win the match.** Trailing 27 to 29, declining a truco loses the match on the spot, and the AI still declines it **43 times out of 100**, almost as often as at 0–0. We tried rewarding it for winning the match instead of for points: it declines much less (30 out of 100) but does not win more matches.
+- **They play for points, not to win the match.** Trailing 27 to 29, declining a truco loses the match on the spot, and the AI still declines it **43 times out of 100**, almost as often as at 0–0. We tried rewarding it for winning the match instead of for points: it declines much less (28 out of 100, averaged over five seeds) but does not win more full matches.
 
 ## If you have never heard of reinforcement learning
 
@@ -130,7 +130,7 @@ Signals are worth a lot. Spying adds little, at the edge of what can be told apa
 
 <p align="center"><img src="docs/img/crossplay_crossplay.png" alt="Dot plot with confidence intervals: win rate against the rule-based player of the 5 short-run teams with their usual partner, with a partner from another team, and with the partner's signals shuffled at random" width="760"></p>
 
-*This experiment was done with the short run and not repeated with the long one.* We trained 5 teams separately, 800 iterations each, each with its own random seed. With their usual partner, each beats the rule-based player **70%** of the time (68% to 72%). Pairing partners from different teams (cross-play) drops it to **57%** (55% to 59%), close to playing with the partner's signals shuffled at random (60%, 58% to 63%). The dictionaries of two teams agree 18% of the time, where chance would give 20%; but after relabeling the gestures to match, they agree 55%: they invented similar ideas with different words. That is how languages work: the word is arbitrary, what matters is that both sides read it the same way.
+*This experiment was done with the short run and not repeated with the long one.* We trained 5 teams separately, 800 iterations each, each with its own random seed. With their usual partner, each beats the rule-based player **70%** of the time (68% to 72%). Pairing partners from different teams (cross-play) drops it to **57%** (55% to 59%), close to playing with the partner's signals shuffled at random (60%, 58% to 63%). The dictionaries of two teams agree 18% of the time, where chance would give 20%; but after relabeling the gestures to match as well as possible, they agree 55%, versus the 35% chance would give with the same relabeling: they invented similar ideas with different words. That is how languages work: the word is arbitrary, what matters is that both sides read it the same way.
 
 The long run confirms it independently: trained from scratch, it chose different words. For the top cards it uses "mouth to the left"; the short run used "mouth to the right" for the ancho.
 

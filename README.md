@@ -28,7 +28,7 @@
 - Cuando los rivales podían espiar, **dos de los cuatro se callaron y el último aprendió a hablar en clave**: su gesto solo se entiende si se vio antes el de su compañero.
 - Al jugador clásico le ganan sobre todo **apretándolo**: cantan seguido, a veces mintiendo, y el clásico se achica. Mano a mano, otra red neuronal le gana **83 de cada 100 partidos**.
 - Entrenarlas **cuatro veces más casi no cambió nada**: la versión larga le gana a la corta el 51% de las veces, un empate.
-- **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. Probamos premiarla por ganar el partido en vez de por los puntos: rechaza bastante menos (30 de cada 100), pero no gana más partidos.
+- **Juegan a sacar puntos, no a ganar el partido.** Yendo 27 a 29, no querer el truco es perder en el acto, y la IA lo rechaza **43 de cada 100 veces**, casi como a 0 a 0. Probamos premiarla por ganar el partido en vez de por los puntos: rechaza bastante menos (28 de cada 100, en promedio de cinco semillas), pero no gana más partidos enteros.
 
 ## Si nunca oíste hablar de inteligencia artificial
 
@@ -128,7 +128,7 @@ Las señas valen mucho. Espiar suma poco, en el límite de lo que se puede disti
 
 <p align="center"><img src="docs/img/crossplay_crossplay.png" alt="Puntos con margen de error: cuántos partidos de cada 100 le ganan al jugador clásico las 5 parejas de la corrida corta con su compañero de siempre, con un compañero de otra pareja y con las señas del compañero mezcladas al azar" width="760"></p>
 
-*Este experimento se hizo con la corrida corta y no se repitió con la larga.* Entrenamos 5 parejas por separado, de 800 vueltas cada una, cada una con su propia tirada de azar (su **semilla**). Con su compañero de siempre, cada una le gana al jugador clásico el **70%** (entre 68% y 72%). Si juntamos compañeros de parejas distintas, baja al **57%** (entre 55% y 59%), parecido a jugar con las señas del compañero mezcladas al azar (60%, entre 58% y 63%). Los diccionarios de dos parejas coinciden el 18% de las veces, cuando al azar darían 20%; pero si se reordenan los gestos para que encajen, coinciden el 55%: inventaron ideas parecidas con palabras distintas. Es lo que pasa con los idiomas: la palabra es arbitraria, lo que importa es que los dos la entiendan igual.
+*Este experimento se hizo con la corrida corta y no se repitió con la larga.* Entrenamos 5 parejas por separado, de 800 vueltas cada una, cada una con su propia tirada de azar (su **semilla**). Con su compañero de siempre, cada una le gana al jugador clásico el **70%** (entre 68% y 72%). Si juntamos compañeros de parejas distintas, baja al **57%** (entre 55% y 59%), parecido a jugar con las señas del compañero mezcladas al azar (60%, entre 58% y 63%). Los diccionarios de dos parejas coinciden el 18% de las veces, cuando al azar darían 20%; pero si se reordenan los gestos para que encajen lo mejor posible, coinciden el 55%, contra un 35% que daría el azar con ese mismo reordenamiento: inventaron ideas parecidas con palabras distintas. Es lo que pasa con los idiomas: la palabra es arbitraria, lo que importa es que los dos la entiendan igual.
 
 La corrida larga lo confirma por su cuenta: se entrenó de cero y eligió otras palabras. Para las cartas bravas usa boca a la izquierda; la corta usaba boca a la derecha para el ancho.
 
