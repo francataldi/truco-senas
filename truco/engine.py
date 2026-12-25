@@ -333,9 +333,21 @@ class TrucoHand:
         if pending.kind == "truco":
             self._finish(self.team(pending.caller), TRUCO_VALUES[self.truco_level], "no_quiero")
             return
+        self._close_envido(self.team(pending.caller), self._refused_envido_value())
+
+    def _refused_envido_value(self) -> int:
         previous = self.envido_calls[:-1]
-        value = sum(ENVIDO_CALL_VALUES[c] for c in previous) if previous else 1
-        self._close_envido(self.team(pending.caller), value)
+        return sum(ENVIDO_CALL_VALUES[c] for c in previous) if previous else 1
+
+    def conceding_action(self) -> int | None:
+        if self.done or self.signal_phase:
+            return None
+        rival = 1 - self.team(self.current_player)
+        envido = self.pending is not None and self.pending.kind == "envido"
+        value = self._refused_envido_value() if envido else TRUCO_VALUES[self.truco_level]
+        if self.scores[rival] + self.points[rival] + value < self.rules.target:
+            return None
+        return A.MAZO if self.pending is None else A.NO_QUIERO
 
     def _close_envido(self, team: int, value: int) -> None:
         self.envido_done = True

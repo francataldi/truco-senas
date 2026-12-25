@@ -156,8 +156,14 @@ def test_handle_json_roundtrip(service):
 def test_build_web_bundle_runs_without_torch(checkpoints, tmp_path):
     out = tmp_path / "docs"
     script = ROOT / "scripts" / "build_web.py"
+    names = ("parejas_senas", "parejas_sin_senas", "duelo")
+    duel = tmp_path / "duelo_partido"
+    duel.mkdir()
+    rules = Rules(num_players=2, signals=False)
+    save_checkpoint(duel / "last.pt", build_net(rules, NetConfig(hidden=16, depth=1)), rules, {"iteration": 3})
+    (duel / "vs_heuristico.json").write_text(json.dumps({"win_rate": 0.87}), encoding="utf-8")
     proc = subprocess.run(
-        [sys.executable, str(script), "--runs", str(checkpoints), "--out", str(out)],
+        [sys.executable, str(script), "--runs", str(checkpoints), "--duelo", str(duel), "--out", str(out), "--names", *names],
         capture_output=True,
         text=True,
         timeout=300,
@@ -170,6 +176,8 @@ def test_build_web_bundle_runs_without_torch(checkpoints, tmp_path):
     with zipfile.ZipFile(out / "py" / "truco.zip") as zf:
         names = zf.namelist()
         assert "runs/parejas_senas/last.npz" in names and "demo/local.py" in names
+        assert "runs/duelo_partido/last.npz" not in names
+        assert json.loads(zf.read("runs/duelo/vs_heuristico.json")) == {"win_rate": 0.87}
         assert not any(n.endswith(".pt") for n in names)
         zf.extractall(app)
     code = (
