@@ -467,10 +467,13 @@ class Catalog:
             if info.path.suffix == ".npz":
                 from agents.ppo.numpy_net import NumpyPPOAgent
 
-                return NumpyPPOAgent(net, greedy=info.greedy, seed=seed, rules=rules)
-            from agents.ppo.agent import PPOAgent
+                agent = NumpyPPOAgent(net, greedy=info.greedy, seed=seed, rules=rules)
+            else:
+                from agents.ppo.agent import PPOAgent
 
-            return PPOAgent(net, greedy=info.greedy, seed=seed, rules=rules)
+                agent = PPOAgent(net, greedy=info.greedy, seed=seed, rules=rules)
+            agent.never_concedes = True
+            return agent
         raise SpecError(f"{info.spec!r} no es un agente")
 
     def reward_scale(self, info: AgentInfo) -> float:

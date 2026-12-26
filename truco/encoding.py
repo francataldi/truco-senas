@@ -73,7 +73,7 @@ def layout_for(rules: Rules) -> Layout:
     return layout(rules.num_players, rules.signal_vocab, rules.signals)
 
 
-def encode(hand: TrucoHand, seat: int, out: np.ndarray | None = None, signals: bool | None = None) -> np.ndarray:
+def encode(hand: TrucoHand, seat: int, out: np.ndarray | None = None, signals: bool | None = None, target: int | None = None) -> np.ndarray:
     rules = hand.rules
     L = layout(hand.n, rules.signal_vocab, rules.signals if signals is None else signals)
     n = hand.n
@@ -83,7 +83,8 @@ def encode(hand: TrucoHand, seat: int, out: np.ndarray | None = None, signals: b
         v = out
         v.fill(0.0)
     me = seat % 2
-    target = float(rules.target)
+    target = float(rules.target if target is None else target)
+    head_start = target - rules.target
 
     cards = hand.hands[seat]
     played = hand.played_slot[seat]
@@ -140,8 +141,8 @@ def encode(hand: TrucoHand, seat: int, out: np.ndarray | None = None, signals: b
             v[base] = value / MAX_ENVIDO
             v[base + 1] = 1.0
 
-    v[L.scores] = hand.scores[me] / target
-    v[L.scores + 1] = hand.scores[1 - me] / target
+    v[L.scores] = (hand.scores[me] + head_start) / target
+    v[L.scores + 1] = (hand.scores[1 - me] + head_start) / target
     v[L.scores + 2] = hand.falta_value() / target
     v[L.scores + 3] = hand.points[me] / target
     v[L.scores + 4] = hand.points[1 - me] / target

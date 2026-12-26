@@ -420,3 +420,11 @@ def test_defaults_prefer_the_canonical_runs(tmp_path):
     assert defaults["rivals"] == "heuristic"
     empty = Catalog([tmp_path / "nada"], base=tmp_path).default_specs()
     assert empty == {"partner": "heuristic", "rivals": "heuristic", "team_a": "heuristic", "team_b": "heuristic", "duel": "heuristic"}
+
+
+def test_networks_in_the_demo_never_concede_the_match(runs):
+    from demo.catalog import Catalog
+
+    catalog = Catalog([runs], base=runs.parent)
+    info = catalog.resolve("ppo:" + (runs / "duelo" / "last.pt").relative_to(runs.parent).as_posix())
+    assert catalog.make(info, seed=0).never_concedes

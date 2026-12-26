@@ -217,3 +217,17 @@ def test_old_checkpoint_without_simultaneous_flag_loads(tmp_path):
     torch.save(payload, path)
     _, loaded, _ = load_checkpoint(path)
     assert loaded == rules and loaded.simultaneous_signals is False
+
+
+def test_agent_that_never_concedes_does_not_fold_away_the_match():
+    net = build_net(HU, NetConfig(hidden=32, depth=1))
+    hand = TrucoHand(Rules(num_players=2, target=15), rng=random.Random(0), scores=(14, 10), mano=0)
+    hand.step(A.TRUCO)
+    agent = PPOAgent(net, seed=0, rules=HU)
+    assert agent.probabilities(hand, 1)[A.NO_QUIERO] > 0
+    agent.never_concedes = True
+    probs = agent.probabilities(hand, 1)
+    assert probs[A.NO_QUIERO] == 0 and abs(probs.sum() - 1) < 1e-5
+    early = TrucoHand(Rules(num_players=2, target=15), rng=random.Random(0), scores=(0, 0), mano=0)
+    early.step(A.TRUCO)
+    assert agent.probabilities(early, 1)[A.NO_QUIERO] > 0

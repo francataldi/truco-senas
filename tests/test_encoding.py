@@ -153,3 +153,18 @@ def test_simultaneous_signals_hide_every_signal_until_the_round_ends():
         for seat in range(4):
             assert a.signal_view[seat][(seat + 2) % 4] == a.signals_sent[(seat + 2) % 4]
             assert a.signal_view[seat][(seat + 1) % 4] == a.signals_sent[(seat + 1) % 4]
+
+
+def test_a_shorter_match_looks_like_the_end_of_the_match_the_network_trained_on():
+    rng = random.Random(5)
+    for _ in range(60):
+        seed, mano, scores = rng.random(), rng.randrange(2), (rng.randrange(15), rng.randrange(15))
+        short = TrucoHand(Rules(num_players=2, target=15), rng=random.Random(seed), scores=scores, mano=mano)
+        long = TrucoHand(Rules(num_players=2, target=30), rng=random.Random(seed), scores=(scores[0] + 15, scores[1] + 15), mano=mano)
+        while not short.done:
+            seat = short.current_player
+            assert np.array_equal(encode(short, seat, target=30), encode(long, seat))
+            action = rng.choice(short.legal_actions())
+            short.step(action)
+            long.step(action)
+        assert long.done and long.points == short.points

@@ -57,7 +57,7 @@ Todo sale de las corridas largas (`runs_largo/`, generadas por `entrenar_todo.ba
 | Entrenamiento de la IA con señas | 12.000 iteraciones, 61.440.000 manos; 4,9 h sumando `rollout_s` y `update_s` (sin evaluaciones ni guardado) | `runs_largo/parejas_senas/config.json` y `metrics.csv` |
 | Entrenamiento de la IA de mano a mano | 6.000 iteraciones, 30.720.000 manos (la corta, `ppo_duelo_corto.yaml`: 1.500 iteraciones, 3,1 M) | `runs_largo/duelo/metrics.csv` |
 | IA con señas contra el heurístico, 2.000 duplicados | 76,9% (75,0 a 78,7), +0,32 por mano (0,29 a 0,34) | `runs_largo/parejas_senas/vs_heuristico.json` |
-| Lo que dice la demo contra el heurístico (`evaluate.py --duplicado`, 2.000 partidos, redondeado al entero más cercano) | con señas 76,9% (75,0 a 78,7) → 77; con espías 73,5% (71,5 a 75,3) → 73; sin señas, en una mesa sin señas (`--no-signals`) 86,7% (85,1 a 88,1) → 87; mano a mano 83,5% (81,8 a 85,1) → 84; teoría de juegos 76,9% (75,0 a 78,7) → 77 | `runs_largo/*/vs_heuristico.json` y `runs_largo/cfr/heads_up_vs_heuristico.json`, que `build_web.py` copia a la demo |
+| Lo que dice la demo contra el heurístico (`evaluate.py --duplicado`, 2.000 partidos, redondeado al entero más cercano) | con señas 76,9% (75,0 a 78,7) → 77; con espías 73,5% (71,5 a 75,3) → 73; sin señas, en una mesa sin señas (`--no-signals`) 86,7% (85,1 a 88,1) → 87; mano a mano, con el modelo entrenado por partido, 87,0% (85,5 a 88,4) → 87; teoría de juegos 76,9% (75,0 a 78,7) → 77 | `runs_largo/*/vs_heuristico.json`, `runs_experimentos/partido/duelo_partido/vs_heuristico.json` y `runs_largo/cfr/heads_up_vs_heuristico.json`, que `build_web.py` copia a la demo |
 | Información de la seña sobre la mejor carta, 0 a 0, 20.000 manos | juntando posiciones 0,43 bits (bootstrap 0,427 a 0,438; nula p95 0,0005); condicionada a la posición 0,57; mano 0,42, segundo 0,47, tercero 0,66, pie 0,71 | `analyze_signals.py` (campo `por_posicion`) y `runs_largo/posiciones/parejas_senas.json` |
 | Acierto sobre la mejor carta | sin seña 22,1%; con seña juntando posiciones 34,3%; por posición 35,8 · 31,4 · 42,8 · 43,0% (promedio 38,3%) | `acierto_carta` en `runs_largo/posiciones/parejas_senas.json` |
 | Diccionario gesto × posición | tabla del README: para cada gesto con uso ≥ 2% en esa posición, el enunciado sobre la mano con p ≥ 0,4, lift ≥ 1,2 y máxima divergencia de Kullback-Leibler binaria contra la base; uso < 2% es "no la usa". Gesto de "nada": guiño 77% del mano, ojos cerrados 59% del segundo, boca a la derecha 48% del tercero. Bases: ancho o siete bravo 28%, tres 22%, dos o peor 50%, envido 27 o más 25% | `gestos[].significado` y `carta_base` en `runs_largo/posiciones/parejas_senas.json` |
@@ -149,7 +149,7 @@ python -m pytest -q
 | Que Windows no se suspenda mientras algo corre, sin tocar la configuración de energía, hasta que aparezca un archivo o pasen unas horas (`--hasta`, `--horas`). Los bats largos ya lo abren solos, minimizado, y esa ventana se cierra sola cuando terminan | `mantener_despierta.bat` |
 | Demo local con servidor, con los modelos de `runs_largo/` si existe esa carpeta y si no con los de `runs/` | `demo.bat` |
 | Demo local con servidor | `python scripts/serve.py --open` |
-| Armar la demo estática para GitHub Pages con las corridas largas, en segundos. Si los diccionarios de `runs_largo/` son de antes del análisis por lugar en la ronda (no tienen el campo `por_posicion`), primero hay que rehacerlos: `analyze_signals.py` reescribe `senas/diccionario.json` y tarda unos minutos por IA. `entrenar_todo.bat` no lo hace solo porque saltea los diccionarios que ya existen | `python scripts/analyze_signals.py --checkpoint runs_largo/parejas_senas/last.pt`<br>`python scripts/analyze_signals.py --checkpoint runs_largo/parejas_espias/last.pt`<br>`python scripts/build_web.py --runs runs_largo --cfr runs_largo/cfr/heads_up.npz` |
+| Armar la demo estática para GitHub Pages con las corridas largas, en segundos. Si los diccionarios de `runs_largo/` son de antes del análisis por lugar en la ronda (no tienen el campo `por_posicion`), primero hay que rehacerlos: `analyze_signals.py` reescribe `senas/diccionario.json` y tarda unos minutos por IA. `entrenar_todo.bat` no lo hace solo porque saltea los diccionarios que ya existen | `python scripts/analyze_signals.py --checkpoint runs_largo/parejas_senas/last.pt`<br>`python scripts/analyze_signals.py --checkpoint runs_largo/parejas_espias/last.pt`<br>`python scripts/evaluate.py --a ppo:runs_experimentos/partido/duelo_partido/last.pt --players 2 --matches 2000 --duplicado --json runs_experimentos/partido/duelo_partido/vs_heuristico.json`<br>`python scripts/build_web.py --runs runs_largo --cfr runs_largo/cfr/heads_up.npz --duelo runs_experimentos/partido/duelo_partido` |
 
 Los `.bat` son para Windows y encuentran solos un Python con torch y CUDA (`scripts/buscar_python.bat`). `demo.bat` y `mantener_despierta.bat` no lo necesitan: si no lo hay, usan el `python` que esté en el PATH. Cada línea es un comando de Python que corre igual en Linux o macOS cambiando `\` por `/`.
 
@@ -277,6 +277,20 @@ Dos límites. Las cinco semillas arrancan del mismo modelo largo, así que miden
 Para repetir otra semilla se agrega `--seed N` a los cuatro entrenamientos, con otra carpeta en `--out`. `entrenar_experimentos.bat` corre solo la 0.
 
 **El detalle por marcador, solo de la semilla 0.** De acá hasta el final de las tablas los intervalos miden solo el azar de los partidos jugados, no el del entrenamiento.
+
+#### Lo que usa la demo
+
+La demo publicada juega de mano a mano con `runs_experimentos/partido/duelo_partido` (semilla 0) y con dos cambios que no necesitan entrenar:
+
+- **Marcador a 15.** `encode` divide los puntos por el objetivo del partido, y la red solo vio partidos a 30: a 15, un 10 a 10 le llegaba como 20 a 20. Con `target=30`, `PolicyAgent.observe` le suma 15 a cada marcador, que es el mismo juego: lo que falta y lo que vale la falta envido no cambian (`tests/test_encoding.py`).
+- **No regalar el partido.** `TrucoHand.conceding_action` dice qué jugada (mazo o no quiero) le da el partido al rival en el acto, y con `never_concedes` la red no la puede elegir. Querer o jugar una carta nunca es peor. Solo lo activa la demo (`demo/catalog.py`): las mediciones de este documento son sin esa regla.
+
+| A 15, contra la IA de mano a mano que estaba en la demo | Gana |
+|---|---|
+| La misma red con los dos cambios (10.000 partidos) | 53,9% (52,9 a 54,9) |
+| Lo que juega la demo: modelo entrenado por partido y los dos cambios (8.000 partidos) | 56,2% (55,1 a 57,3) |
+
+En la primera fila, 30,6 de cada 100 partidos terminaron con la red anterior entregando el partido con un no quiero o yéndose al mazo.
 
 #### Una contra la otra
 

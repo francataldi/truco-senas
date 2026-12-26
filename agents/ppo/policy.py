@@ -25,6 +25,7 @@ def sigmoid(x: np.ndarray) -> np.ndarray:
 
 class PolicyAgent(Agent):
     name = "policy"
+    never_concedes = False
 
     def __init__(self, net, greedy: bool = False, seed: int | None = None, temperature: float = 1.0, rules: Rules | None = None) -> None:
         self.net = net
@@ -48,7 +49,12 @@ class PolicyAgent(Agent):
         return layout(rules.num_players, rules.signal_vocab, signals).size == self.net.obs_dim
 
     def observe(self, hand: TrucoHand, seat: int) -> tuple[np.ndarray, np.ndarray]:
-        return encode(hand, seat, signals=self._signals(hand)), action_mask(hand, self.net.n_actions)
+        target = None if self.rules is None else self.rules.target
+        mask = action_mask(hand, self.net.n_actions)
+        conceding = hand.conceding_action() if self.never_concedes else None
+        if conceding is not None:
+            mask[conceding] = False
+        return encode(hand, seat, signals=self._signals(hand), target=target), mask
 
     def forward(self, obs: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         raise NotImplementedError

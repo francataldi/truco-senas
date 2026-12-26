@@ -233,6 +233,8 @@ Una explicación probable es el premio: en puntos, no querer un truco con una ma
 
 La conducta cambió como esperábamos en las cinco semillas, y **ayuda justo en el final, pero no alcanza para ganar más partidos enteros**. Desde 27 a 29, la del premio nuevo gana 2,1 puntos porcentuales más que su control (entre 1,2 y 3,1). Una contra la otra, en partidos completos, empatan. En mano a mano sí queda una ventaja chica: le gana a su control el 52,8% (entre 51,2% y 54,4%). Las cinco semillas parten del mismo modelo largo, así que miden el azar de estas 2.000 vueltas y no el de entrenar todo de cero. Las cuentas están en [TECNICO](TECNICO.md#recompensa-por-partido).
 
+**En la demo lo arreglamos por otro lado.** Ahí ninguna red puede no querer un truco o un envido, ni irse al mazo, si con eso pierde el partido. Además, las redes aprendieron en partidos a 30 y en los de 15 leían mal cuánto faltaba: si faltaban 5 puntos, creían que faltaban 10. Ahora un partido a 15 lo ven como la segunda mitad de uno a 30. Y de mano a mano juega la versión del premio por partido. Con los tres cambios, a 15 le gana a la IA de mano a mano que estaba antes en la demo el **56,2%** de 8.000 partidos (entre 55,1% y 57,3%). Las mediciones del resto de esta página son de las redes sin esa regla.
+
 ## Por qué cada bot le gana al otro
 
 Para explicar un resultado no alcanza con contar partidos ganados. La herramienta [`comparar.py`](scripts/comparar.py) juega 2.000 partidos duplicados entre dos bots y mide dos cosas:
@@ -329,7 +331,7 @@ Los detalles están en [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espí
 
 ## Cómo se juega la demo
 
-La demo juega con los modelos de las corridas largas, los mismos de todas las mediciones de arriba.
+La demo juega con los modelos de las corridas largas, los mismos de las mediciones de arriba, salvo de mano a mano: ahí juega la versión que siguió entrenando con el premio por partido (ver [conclusión 7](#7-juegan-a-sacar-puntos-no-a-ganar-el-partido)), que le gana al clásico 87 de cada 100.
 
 1. Entrá a **[francataldi.github.io/truco-senas](https://francataldi.github.io/truco-senas/)** y esperá unos segundos: el navegador baja Python y los modelos.
 2. Elegí **En parejas** o **Mano a mano**, y **Jugar** o **Mirar**. Debajo de cada jugador hay un párrafo que explica qué tiene de distinto y cuántos partidos de cada 100 le gana al clásico. Ese número sale de otra tanda de 2.000 partidos duplicados, así que puede diferir en uno o dos puntos de las tablas de arriba; el de la IA sin señas se midió en una mesa donde nadie hace señas, y por eso da 87 en vez de 77. También podés elegir si se juega a 15 o a 30, qué tan seguido los rivales pescan tu seña y si querés jugar con las cartas abiertas.

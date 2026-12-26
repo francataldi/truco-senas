@@ -35,8 +35,7 @@ def last_eval_line(path: Path) -> str | None:
     return lines[-1] if lines else None
 
 
-def bundle_run(zf: zipfile.ZipFile, run_dir: Path, work: Path, dictionary: Path | None) -> dict:
-    name = run_dir.name
+def bundle_run(zf: zipfile.ZipFile, name: str, run_dir: Path, work: Path, dictionary: Path | None) -> dict:
     npz = export_checkpoint(run_dir / "last.pt", work / name / "last.npz", dtype=np.float16)
     zf.write(npz, f"runs/{name}/last.npz")
     info = {"run": name, "npz_bytes": npz.stat().st_size}
@@ -74,6 +73,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="arma la version estatica de la demo, que corre entera en el navegador con Pyodide")
     parser.add_argument("--runs", default="runs", help="carpeta con los runs entrenados")
     parser.add_argument("--names", nargs="+", default=["parejas_senas", "parejas_sin_senas", "parejas_espias", "duelo"])
+    parser.add_argument("--duelo", default=None, help="carpeta del modelo de mano a mano, si no es la de --runs")
     parser.add_argument("--dictionaries", default=None, help="carpeta con diccionario_<run>.json, como runs/reporte, para runs sin senas/diccionario.json")
     parser.add_argument("--cfr", default="runs/cfr/heads_up.npz", help="estrategia MCCFR para el mano a mano")
     parser.add_argument("--out", default="docs")
@@ -106,12 +106,12 @@ def main() -> None:
     with zipfile.ZipFile(out / "py" / "truco.zip", "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         report["sources"] = bundle_sources(zf)
         for name in args.names:
-            run_dir = runs / name
+            run_dir = Path(args.duelo) if args.duelo and name == "duelo" else runs / name
             if not (run_dir / "last.pt").exists():
                 print(f"aviso: {run_dir} no tiene last.pt, lo salteo")
                 continue
             dictionary = Path(args.dictionaries) / f"diccionario_{name}.json" if args.dictionaries else None
-            report["runs"].append(bundle_run(zf, run_dir, work, dictionary))
+            report["runs"].append(bundle_run(zf, name, run_dir, work, dictionary))
         report["cfr"] = bundle_cfr(zf, Path(args.cfr))
     shutil.rmtree(work, ignore_errors=True)
     size = (out / "py" / "truco.zip").stat().st_size

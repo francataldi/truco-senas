@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from truco import actions as A
-from truco.encoding import action_mask, encode, layout
+from truco.encoding import layout
 from truco.engine import TrucoHand
 from truco.rules import Rules
 
@@ -50,9 +50,6 @@ class PPOAgent(PolicyAgent):
         if signals and self.net.n_actions != A.num_actions(rules.signal_vocab):
             return False
         return layout(rules.num_players, rules.signal_vocab, signals).size == self.net.obs_dim
-
-    def observe(self, hand: TrucoHand, seat: int) -> tuple[np.ndarray, np.ndarray]:
-        return encode(hand, seat, signals=self._signals(hand)), action_mask(hand, self.net.n_actions)
 
     def evaluate(self, hand: TrucoHand, seat: int) -> tuple[np.ndarray, float, np.ndarray]:
         obs, mask = self.observe(hand, seat)

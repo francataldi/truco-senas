@@ -235,6 +235,8 @@ A likely explanation is the reward: in points, declining a truco with a bad hand
 
 The behavior changed as expected in all five seeds, and **it helps right at the end, but not enough to win more full matches**. From 27 to 29, the new-reward version wins 2.1 percentage points more than its control (1.2 to 3.1). Head to head over full matches they tie. In heads-up play a small edge remains: it beats its control 52.8% of the time (51.2% to 54.4%). All five seeds start from the same long-trained model, so they measure the randomness of these 2,000 iterations, not of training from scratch. The math is in [TECNICO](TECNICO.md#recompensa-por-partido) (in Spanish).
 
+**In the demo we fixed it another way.** There, no network may decline a truco or an envido, or fold, when doing so loses the match. Also, the networks learned in matches to 30 and misread how much was left in matches to 15: with 5 points to go, they believed there were 10. Now they see a match to 15 as the second half of a match to 30. And heads-up uses the version trained with the match reward. With all three changes, in matches to 15 it beats the heads-up AI previously in the demo in **56.2%** of 8,000 matches (55.1% to 57.3%). The measurements in the rest of this page are of the networks without that rule.
+
 ## Why each bot beats the other
 
 Counting wins does not explain a result. The [`comparar.py`](scripts/comparar.py) tool plays 2,000 duplicate matches between two bots and measures two things:
@@ -331,7 +333,7 @@ Details are in [TECNICO](TECNICO.md#señas-simultáneas-barrido-de-espías-y-exp
 
 ## How to play the demo
 
-The demo uses the long-run models, the same ones behind every measurement above. Its interface is in Spanish.
+The demo uses the long-run models, the same ones behind the measurements above, except heads-up: there it plays the version that kept training with the match reward (see [finding 7](#7-they-play-for-points-not-to-win-the-match)), which beats the rule-based player 87 times out of 100. Its interface is in Spanish.
 
 1. Go to **[francataldi.github.io/truco-senas](https://francataldi.github.io/truco-senas/)** and wait a few seconds: the browser downloads Python and the models.
 2. Choose **En parejas** (teams) or **Mano a mano** (heads-up), and **Jugar** (play) or **Mirar** (watch). Under each player there is a paragraph explaining what makes it different and how many matches out of 100 it wins against the rule-based player. That number comes from a separate batch of 2,000 duplicate matches, so it can differ by one or two points from the tables above; the no-signal AI's was measured at a table where nobody signals, which is why it reads 87 instead of 77. You can also play to 15 or 30, set how often opponents catch your signal, and play with open cards.

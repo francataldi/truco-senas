@@ -410,3 +410,36 @@ def test_match_runs_to_target():
         match.close_hand()
     assert match.winner in (0, 1)
     assert max(match.scores) >= 15
+
+
+def test_conceding_action_is_the_fold_that_hands_the_match_to_the_rival():
+    hand = TrucoHand(HU, rng=random.Random(0), scores=(10, 29), mano=0)
+    assert hand.conceding_action() == A.MAZO
+    hand.step(A.ENVIDO)
+    assert hand.current_player == 1 and hand.conceding_action() is None
+    hand = TrucoHand(HU, rng=random.Random(0), scores=(28, 10), mano=0)
+    hand.step(A.ENVIDO)
+    assert hand.conceding_action() is None
+    hand.step(A.REAL_ENVIDO)
+    hand.step(A.FALTA_ENVIDO)
+    assert hand.conceding_action() == A.NO_QUIERO
+
+
+def test_conceding_action_always_loses_the_match():
+    rng = random.Random(1)
+    seen = {A.MAZO: 0, A.NO_QUIERO: 0}
+    for players in (2, 4):
+        rules = Rules(num_players=players, target=15, signals=False)
+        for _ in range(400):
+            hand = TrucoHand(rules, rng=random.Random(rng.random()), scores=(rng.randrange(8, 15), rng.randrange(8, 15)), mano=rng.randrange(players))
+            while not hand.done:
+                team = hand.team(hand.current_player)
+                folds = [a for a in (A.MAZO, A.NO_QUIERO) if a in hand.legal_actions()]
+                for action in folds:
+                    other = hand.clone()
+                    other.step(action)
+                    lost = other.scores[1 - team] + other.points[1 - team] >= rules.target
+                    assert (hand.conceding_action() == action) == lost
+                    seen[action] += lost
+                hand.step(rng.choice([a for a in hand.legal_actions() if a != A.MAZO]))
+    assert min(seen.values()) > 50
